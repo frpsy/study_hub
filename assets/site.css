@@ -1526,3 +1526,9 @@ html.header-hidden .dock.is-visible{opacity:0;pointer-events:none;transform:tran
 
 /* 오늘의 한 문장도 사이트 공통 시스템 글꼴을 사용한다. */
 .bento>.today-line .today-key{font-family:inherit}
+
+/* 모바일 오늘의 한 문장: 고정 3줄 공간을 없애 실제 문장 높이에 맞춘다. */
+@media(max-width:780px){
+ .bento>.today-line .today-key{min-height:0;flex:none;display:block;margin:8px 0;line-height:1.45}
+ .bento>.today-line .today-source{min-height:0;margin-top:8px}
+}
