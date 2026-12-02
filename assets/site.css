@@ -1523,3 +1523,6 @@ html.header-hidden .dock.is-visible{opacity:0;pointer-events:none;transform:tran
 .bento,.bento *{word-break:keep-all!important;overflow-wrap:anywhere}
 /* 주제 편수는 벤토 타일에만 보인다 */
 .filter-chips button small{display:none}
+
+/* 오늘의 한 문장도 사이트 공통 시스템 글꼴을 사용한다. */
+.bento>.today-line .today-key{font-family:inherit}
