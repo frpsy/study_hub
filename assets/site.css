@@ -1530,7 +1530,7 @@ html.header-hidden .dock.is-visible{opacity:0;pointer-events:none;transform:tran
 /* 모바일 오늘의 한 문장: 고정 3줄 공간을 없애 실제 문장 높이에 맞춘다. */
 @media(max-width:780px){
  .bento>.today-line .today-key{min-height:0;flex:none;display:block;margin:8px 0;line-height:1.45}
- .bento>.today-line .today-source{min-height:0;margin-top:8px}
+ .bento>.today-line .today-source{min-height:3em;margin-top:8px}
 }
 
 /* ==========================================================================

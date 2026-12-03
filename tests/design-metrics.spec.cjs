@@ -75,7 +75,10 @@ test('first screen at 390x844: home destinations and lecture first point',async(
   await context.close();
 });
 
-for(const {name,url} of PAGES){
+// 홈의 오늘의 한 문장은 날짜에 따라 바뀐다. 기본 검사는 1월 1일(첫 강의, 서버가 그린 문장 그대로)로 고정해
+// 매일 같은 결과를 내고, 다른 문장으로 바뀌는 날은 한 줄 차이까지만 허용하는 검사를 따로 둔다.
+const SWAP_SHIFT_MAX=0.035;
+for(const {name,url,swap} of [...PAGES,{name:'home-daily-swap',url:'/index.html',swap:true}]){
   test(`layout shift stays near zero after load: ${name}`,async({browser,browserName})=>{
     test.skip(browserName!=='chromium','layout-shift 항목은 Chromium만 지원한다');
     test.setTimeout(60000);
@@ -89,11 +92,12 @@ for(const {name,url} of PAGES){
         for(const s of e.sources)window.__moved.push(`${s.node?.className||s.node?.nodeName} y${Math.round(s.previousRect.y)} h${Math.round(s.previousRect.height)} → y${Math.round(s.currentRect.y)} h${Math.round(s.currentRect.height)}`);}})
         .observe({type:'layout-shift',buffered:true});
     });
+    if(!swap)await page.clock.setFixedTime(new Date(2026,0,1,12));
     await page.goto(url,{waitUntil:'load'});
     await page.waitForTimeout(3000);
     const value=Number((await page.evaluate(()=>window.__cls)).toFixed(4));
     record(`layout-shift-${name}`,{cls:value,moved:await page.evaluate(()=>window.__moved.slice(0,8)),today:await page.evaluate(()=>document.querySelector('.today-key')?.textContent??null)});
-    expect(value,name).toBeLessThan(TARGETS.layoutShift[name==='home'?'homeMax':'max']);
+    expect(value,name).toBeLessThan(swap?SWAP_SHIFT_MAX:TARGETS.layoutShift[name==='home'?'homeMax':'max']);
     await context.close();
   });
 }
