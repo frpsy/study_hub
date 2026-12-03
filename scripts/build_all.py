@@ -24,11 +24,13 @@ def run(*cmd):
 
 def build(args, root=ROOT, runner=run):
     """생성 → 검증."""
+    runner(PY, "scripts/build_css.py")
     runner(PY, "scripts/build_library.py")
     runner(PY, "scripts/build_compact_lectures.py")
     if args.check or args.tests:
         runner(PY, "scripts/validate_design_system.py")
         runner(PY, "scripts/validate_site.py")
+        runner(PY, "scripts/build_css.py", "--check")
         runner(PY, "scripts/build_library.py", "--check")
         runner(PY, "scripts/build_compact_lectures.py", "--check")
     if args.tests:

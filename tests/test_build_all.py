@@ -12,7 +12,8 @@ class BuildAll(unittest.TestCase):
             calls=[]
             build(argparse.Namespace(check=True,tests=True),root=tmp,runner=lambda *c:calls.append(c))
             flat=[' '.join(map(str,c)) for c in calls]
-            self.assertTrue('build_library.py' in flat[0] and 'build_compact_lectures.py' in flat[1])
+            # 스타일을 먼저 묶어야 홈·강의의 자산 버전이 맞는다.
+            self.assertTrue('build_css.py' in flat[0] and 'build_library.py' in flat[1] and 'build_compact_lectures.py' in flat[2])
             self.assertTrue(any('validate_site.py' in f for f in flat))
             self.assertTrue(any('node --test tests/sub/test_a.cjs' in f for f in flat))
 

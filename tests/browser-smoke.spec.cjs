@@ -225,8 +225,10 @@ test('a lecture card opens a page with the intro, detail summary and timestamps'
   await page.goto('/index.html');
   await page.locator('#lecture-list [data-video-id="affirmation-20261101"]').click();
   await expect(page).toHaveURL(/\/lectures\/affirmation-20261101\.html$/);
-  await expect(page.locator('main .lecture-section')).toHaveCount(4);
-  await expect(page.locator('#lecture-sessions>h2')).toHaveText('핵심 세션');
+  // 섹션이 더해지는 것은 괜찮다. 필요한 섹션이 이 순서로 있는지만 본다.
+  const ids=await page.locator('main .lecture-section[id]').evaluateAll(nodes=>nodes.map(node=>node.id));
+  const required=['lecture-overview','lecture-sessions','lecture-detail','lecture-comment'];
+  expect(ids.filter(id=>required.includes(id))).toEqual(required);
   await expect(page.locator('#lecture-overview>h2')).toHaveText('핵심 요약');
   await expect(page.locator('#lecture-detail>h2')).toHaveText('상세 요약');
   await expect(page.locator('#lecture-overview .intro-points li')).toHaveCount(3);

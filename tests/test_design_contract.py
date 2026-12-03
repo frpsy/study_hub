@@ -6,16 +6,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from check_pr_impact import impact_errors
-from validate_design_system import contract_errors, TOKENS
+from validate_design_system import contract_errors, contrast, rgb, tokens, REQUIRED_TOKENS
 
 
 class DesignContractRegression(unittest.TestCase):
     def test_current_site_matches_design_contract(self):
         self.assertEqual(contract_errors(ROOT), [])
 
-    def test_canonical_tokens_cover_type_color_spacing_and_tap(self):
+    def test_required_tokens_cover_type_color_spacing_and_tap(self):
         for name in ("--paper", "--accent", "--font-body-size", "--space-4", "--radius-control", "--tap-target"):
-            self.assertIn(name, TOKENS)
+            self.assertIn(name, REQUIRED_TOKENS)
+
+    def test_later_declarations_and_dark_overrides_win(self):
+        css = ':root{--ink:#000000;--paper:#fff}:root{--ink:#111111}:root[data-theme="dark"]{--paper:#222222}'
+        self.assertEqual(tokens(css, "light")["--ink"], "#111111")
+        self.assertEqual(tokens(css, "dark")["--paper"], "#222222")
+        self.assertEqual(tokens(css, "dark")["--ink"], "#111111")
+
+    def test_low_contrast_is_measurable(self):
+        values = {"--a": "var(--b)", "--b": "#fff"}
+        self.assertEqual(rgb("var(--a)", values), (255, 255, 255))
+        self.assertAlmostEqual(contrast((0, 0, 0), (255, 255, 255)), 21.0, places=1)
+        self.assertLess(contrast((150, 150, 150), (255, 255, 255)), 4.5)
 
     def test_incomplete_pr_impact_is_rejected(self):
         body = "## 변경 범위\n작업 수정\n## 영향 기능\n테스트 확인"

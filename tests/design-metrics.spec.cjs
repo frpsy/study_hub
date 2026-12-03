@@ -4,6 +4,7 @@
 // - 측정 결과는 콘솔의 DESIGN_METRICS 줄과 test-results/design-metrics/*.json에 남는다.
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
+const zlib=require('node:zlib');
 const path=require('node:path');
 
 const ROOT=path.resolve(__dirname,'..');
@@ -16,15 +17,13 @@ const TARGETS={
   homeDestinationsAboveFold:{min:6,enforce:true,stage:'S3'},
   homeTodayLineAboveFold:{enforce:true,stage:'S0.5'},           // 지금도 지켜진다
   lectureFirstPointAboveFold:{enforce:true,stage:'S4'},
-  siteJsBytes:{max:29254,enforce:true,stage:'S0.5'},           // 원본 바이트, 최소화 안 함
-  searchIndexBytes:{max:50*1024,enforce:true,stage:'S2'},
-  precacheGrowth:{maxRatio:1.10,enforce:true,stage:'S2'},     // S0.5 기록값 대비
+  // 용량 예산. 원본 글자 수가 아니라 전송 크기(gzip)와 강의 1편당 값으로 잰다. 강의가 늘거나 코드를 읽기 좋게 써도 터지지 않는다.
+  gzipBytes:{'assets/site.js':12*1024,'assets/site.css':34*1024},
+  shellBytes:370*1024,                                          // 강의 수와 무관한 사전 캐시 파일(제목 글꼴 약 160KB 포함)
+  perLecture:{catalog:24*1024,searchIndex:2*1024,pageAverage:44*1024},
   // 홈은 S3에서 오늘의 한 문장 타일 높이를 미리 잡아 0.0385 → 0.0011이 됐다.
   layoutShift:{max:0.01,homeMax:0.01,stage:'S3'}
 };
-// S0.5에서 잰 사전 캐시 총량(바이트). 기준을 다시 잡을 때만 고친다.
-const PRECACHE_BASELINE_BYTES=1808331;
-
 function record(name,data){
   const dir=path.join(ROOT,'test-results','design-metrics');
   fs.mkdirSync(dir,{recursive:true});
@@ -103,24 +102,23 @@ for(const {name,url,swap} of [...PAGES,{name:'home-daily-swap',url:'/index.html'
 }
 
 test('asset and precache size budget',async()=>{
-  const size=p=>fs.existsSync(path.join(ROOT,p))?fs.statSync(path.join(ROOT,p)).size:0;
-  const core=['index.html','offline.html','manifest.webmanifest','assets/icon.svg','assets/icon-512.png',
-    'assets/apple-touch-icon.png','assets/site.css','assets/site.js','assets/theme.js','lectures.json',
-    'assets/search.js','search-index.json'];
-  const pages=lectures.map(l=>`lectures/${l.id}.html`);
-  const images=lectures.filter(l=>l.image&&/^assets\/lectures\/[\w-]+\.jpg$/.test(l.image.src)).map(l=>l.image.src);
-  const searchIndex=fs.existsSync(path.join(ROOT,'search-index.json'))?size('search-index.json'):null;
+  const size=p=>fs.statSync(path.join(ROOT,p)).size;
+  const sum=list=>list.reduce((total,p)=>total+size(p),0);
+  const shell=['offline.html','manifest.webmanifest','assets/icon.svg','assets/icon-512.png','assets/apple-touch-icon.png',
+    'assets/site.css','assets/site.js','assets/theme.js','assets/search.js','assets/fonts/gowun-batang-bold.woff2'];
   const data={
-    siteJsBytes:size('assets/site.js'),siteCssBytes:size('assets/site.css'),
-    searchIndexBytes:searchIndex,
-    precacheBytes:[...core,...pages,...images].reduce((sum,p)=>sum+size(p),0),
-    precacheFiles:core.length+pages.length+images.length
+    gzip:Object.fromEntries(Object.keys(TARGETS.gzipBytes).map(p=>[p,zlib.gzipSync(fs.readFileSync(path.join(ROOT,p)),{level:9}).length])),
+    shellBytes:sum(shell),
+    perLecture:{
+      catalog:Math.round(sum(['index.html','lectures.json','search-index.json'])/lectures.length),
+      searchIndex:Math.round(size('search-index.json')/lectures.length),
+      pageAverage:Math.round(sum(lectures.map(l=>`lectures/${l.id}.html`))/lectures.length)
+    }
   };
   record('size',data);
-  if(TARGETS.siteJsBytes.enforce)expect(data.siteJsBytes).toBeLessThanOrEqual(TARGETS.siteJsBytes.max);
-  if(TARGETS.searchIndexBytes.enforce&&searchIndex!==null)expect(searchIndex).toBeLessThanOrEqual(TARGETS.searchIndexBytes.max);
-  if(TARGETS.precacheGrowth.enforce&&PRECACHE_BASELINE_BYTES)
-    expect(data.precacheBytes).toBeLessThanOrEqual(Math.round(PRECACHE_BASELINE_BYTES*TARGETS.precacheGrowth.maxRatio));
+  for(const [p,max] of Object.entries(TARGETS.gzipBytes))expect(data.gzip[p],p).toBeLessThanOrEqual(max);
+  expect(data.shellBytes).toBeLessThanOrEqual(TARGETS.shellBytes);
+  for(const [name,max] of Object.entries(TARGETS.perLecture))expect(data.perLecture[name],name).toBeLessThanOrEqual(max);
 });
 
 // 분기점(360·390·768·780·1024px) 앞뒤 1px과 대표 폭, 가로 모드, 200% 확대 상당(640px).

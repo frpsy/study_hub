@@ -1,0 +1,591 @@
+/* v14 깊이 서재 (2026-11-17): 한 문장에서 시작해 깊이로 내려가는 읽기. v10 색·토큰과 760px 폭은 그대로 쓴다. */
+:root{--reading-scale:1}
+:root[data-text-size="sm"]{--reading-scale:.92}
+:root[data-text-size="lg"]{--reading-scale:1.14}
+/* 홈: 오늘의 한 문장과 문장 중심 카드 */
+.home-title{margin-top:28px;margin-bottom:10px}
+.home-main .catalog-intro{margin-bottom:14px}
+.today-line{display:block;margin:0 0 16px;padding:18px 22px 14px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 var(--radius-card) var(--radius-card) 0;background:var(--surface);color:var(--ink);text-decoration:none}
+.today-line .eyebrow{display:block;margin-bottom:8px}
+.today-line .today-key{margin:0;font-size:clamp(17px,2vw,19px);font-weight:650;line-height:1.6;letter-spacing:-.03em;text-wrap:pretty;word-break:keep-all}
+.today-source{display:block;margin-top:10px;font-size:12px;font-weight:650;color:var(--muted)}
+@media(hover:hover) and (pointer:fine){.today-line:hover{border-color:var(--accent)}.today-line:hover .today-source{color:var(--accent)}}
+.home-main .search-panel{padding:14px 18px 12px;margin-bottom:12px}
+.filter-chips button small{margin-left:6px;font-size:11px;font-weight:500;opacity:.7;font-variant-numeric:tabular-nums}
+.lecture .meta .card-topic{color:var(--accent);font-weight:750;letter-spacing:.04em}
+.lecture .card-lead{margin:0 0 4px;color:var(--ink);font-size:15px;line-height:1.75;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.home-main .lecture h2{margin:8px 0 8px}
+.lecture .tags{margin:12px 0 8px}
+@media(max-width:780px){
+ .home-title{margin-top:22px;margin-bottom:8px;font-size:30px}
+ .home-title::after{margin-top:12px}
+ .home-main .catalog-intro{margin-bottom:14px}
+ .today-line{margin-bottom:14px;padding:16px 16px 14px}
+ .today-line .today-key{font-size:16px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .today-source{margin-top:8px}
+ .home-main .search-panel{padding:0;margin-bottom:12px;background:transparent;border:0}
+ .home-main .search-panel label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .search-controls .search{min-height:46px}
+ .filter-chips{margin-top:8px}
+ .catalog-order{padding-bottom:8px}
+ .lecture .card-lead{font-size:14.5px;line-height:1.7}
+ .filter-chips button small{display:none}
+}
+
+.compact-lecture #lecture-overview .summary-list li{font-size:calc(16px*var(--reading-scale))}
+
+.compact-lecture .lecture-section .detail-body p,.compact-lecture .lecture-section .detail-body .detail-points li{font-size:calc(17px*var(--reading-scale))}
+.compact-lecture .lecture-section .detail-body h3+p{color:var(--ink);font-weight:550}
+.detail-body h3{padding-top:18px;border-top:1px solid var(--line)}
+.detail-body h3:first-child{padding-top:0;border-top:0}
+/* 깊이 목차 시트 */
+.outline-fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;min-height:var(--tap-target);max-width:calc(100% - 32px);padding:0 16px;border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:700;box-shadow:0 8px 24px -10px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity var(--motion-fast) var(--ease-out),transform var(--motion-fast) var(--ease-out)}
+.outline-fab.is-visible{opacity:1;transform:none;pointer-events:auto}
+.outline-fab b{font-weight:700}
+.outline-fab span{margin-left:8px;padding-left:8px;border-left:1px solid var(--line-strong);color:var(--accent)}
+.outline-sheet{width:min(560px,100%);max-width:100%;max-height:min(78vh,720px);margin:auto auto 0;padding:0 20px calc(20px + env(safe-area-inset-bottom,0px));border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;background:var(--surface);color:var(--ink);overflow:auto}
+.outline-sheet::backdrop{background:rgba(0,0,0,.36)}
+.outline-head{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 0;background:var(--surface);border-bottom:1px solid var(--line)}
+.outline-close{min-height:var(--tap-target);background:transparent;border:1px solid var(--line);color:var(--ink)}
+.outline-sheet ol{list-style:none;margin:0;padding:0}
+.outline-sheet>ol>li{border-bottom:1px solid var(--line)}
+.outline-sheet a{display:flex;align-items:center;min-height:var(--tap-target);padding:8px 0;color:var(--ink);font-size:15px;font-weight:700;text-decoration:none}
+.outline-sheet a.is-current{color:var(--accent)}
+.outline-sheet ol ol{margin:0 0 10px;padding-left:14px;border-left:2px solid var(--line)}
+.outline-sheet ol ol a{font-size:14px;font-weight:500;color:var(--muted);min-height:40px}
+@media(min-width:781px){.outline-sheet{margin:auto;border-bottom:1px solid var(--line);border-radius:var(--radius-card)}}
+@media print{.outline-fab,.outline-sheet{display:none!important}}
+
+
+
+
+
+
+
+.view-settings-panel{display:grid;gap:4px;margin:4px 0 8px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface)}
+.view-row{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:12px;color:var(--muted)}
+.text-size-picker{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:6px}
+.text-size{min-height:36px;padding:4px 10px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:12px}
+.text-size[aria-pressed="true"]{background:var(--tint);color:var(--ink);font-weight:700}
+
+
+
+@media(prefers-reduced-motion:reduce){.outline-fab{transition:none}}
+
+/* ───────────────────────── v15 조용한 서재 (2026-11-18) ─────────────────────────
+   한 문장이 주인공이다. 상자·장식 그라데이션·자간 넓힌 라벨을 걷어 내고,
+   목록은 카드 대신 색인처럼 읽히게 한다. 색·토큰·테마·강조 색 선택은 그대로다. */
+body{background:var(--paper)}
+.eyebrow,.summary-head .eyebrow,.search-panel label,.home-main .search-panel label,.pager-link small{letter-spacing:0;text-transform:none}
+.eyebrow{font-size:13px;font-weight:650}
+
+/* 홈: 제목은 낮추고 오늘의 한 문장을 크게 */
+.home-title{margin:40px 0 6px;font-size:26px;line-height:1.3;letter-spacing:-.04em;font-weight:750}
+.home-title::after{content:none}
+.home-main .catalog-intro{margin:0 0 36px;font-size:14px;color:var(--muted)}
+.today-line{display:block;margin:0 0 44px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:var(--ink);text-decoration:none}
+.today-line .eyebrow{display:block;margin:0 0 12px;color:var(--accent)}
+.today-line .today-key{margin:0;max-width:30em;font-size:clamp(22px,2.6vw,28px);font-weight:700;line-height:1.5;letter-spacing:-.04em;text-wrap:pretty;word-break:keep-all;display:block;-webkit-line-clamp:unset;overflow:visible}
+.today-line .today-source{display:inline-block;margin-top:14px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+@media(hover:hover) and (pointer:fine){.today-line:hover{border-color:transparent}.today-line:hover .today-source{color:var(--accent);text-decoration-color:currentColor}}
+.home-main .search-panel{margin:0 0 8px;padding:0;background:transparent;border:0;border-radius:0}
+.home-main .search-panel label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* 홈 목록: 색인 행 */
+.home-main .lecture{position:relative;padding:24px 0 26px;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;animation:none;transform:none}
+.home-main .lecture:last-of-type{border-bottom:1px solid var(--line)}
+.home-main .lecture h2{max-width:100%;margin:8px 0 8px;font-size:21px;line-height:1.45;letter-spacing:-.04em;font-weight:750}
+.home-main .lecture .card-lead{margin:0;max-width:40em;color:var(--muted);font-size:15px;line-height:1.75}
+.home-main .lecture .meta{font-size:13px}
+@media(hover:hover) and (pointer:fine){.home-main .lecture:hover{border-color:var(--line);transform:none;box-shadow:none}.home-main .lecture:hover h2{color:var(--accent)}.home-main .lecture:last-of-type:hover{border-bottom-color:var(--line)}}
+.home-main .lecture:focus-visible{outline:2px solid var(--focus-color);outline-offset:4px}
+
+/* 강의 머리 */
+.summary-head h1{font-size:clamp(30px,4.2vw,40px);line-height:1.3;letter-spacing:-.05em;font-weight:800;margin-top:28px}
+.compact-lecture .lecture-section>h2{font-size:24px;letter-spacing:-.04em}
+
+/* 한 문장: 상자 대신 강조선 하나 */
+.compact-lecture #lecture-overview .summary-tier>.eyebrow{font-size:13px;letter-spacing:0;margin:0 0 10px}
+
+
+/* 핵심 세 가지는 순서가 아니므로 번호 대신 점 */
+.compact-lecture #lecture-overview .summary-list li{padding-left:0}
+/* 점을 첫 줄 글자에 붙여 둔다. 고정 top 값은 글자 크기·기기마다 어긋난다. */
+.compact-lecture #lecture-overview .summary-list li::before{content:"";position:static;font-size:inherit}
+
+/* 오늘의 실천 번호 원: 카드 가운데가 아니라 첫 줄에 맞춘다. 원 안 숫자와 문장의 기준선을 맞추므로 글자 크기·줄 수와 상관없다. */
+
+@media(max-width:780px){
+ .home-title{margin:26px 0 4px;font-size:22px}
+ .home-main .catalog-intro{margin-bottom:26px;font-size:13px}
+ .today-line{margin-bottom:32px}
+ .today-line .today-key{font-size:20px;line-height:1.55}
+ .home-main .lecture{padding:20px 0 22px}
+ .home-main .lecture h2{font-size:19px}
+ .home-main .lecture .card-lead{font-size:14.5px;line-height:1.7}
+ .summary-head h1{font-size:28px;margin-top:20px}
+ .compact-lecture .lecture-section>h2{font-size:22px}
+ 
+}
+@media print{.today-line .today-key{font-size:18px}}
+
+/* 디자인 검토 반영 / 2026-11-19
+   - 오늘의 한 문장은 한 단계 작게 해서 검색과 첫 강의가 첫 화면에 더 가깝게 온다.
+   - 목차 버튼은 불투명한 면으로 그려 아래 본문 글자와 겹쳐 읽히지 않게 한다(위 .outline-fab). */
+.today-line{margin-bottom:36px}
+.today-line .today-key{max-width:34em;font-size:clamp(19px,2.2vw,22px);line-height:1.55;letter-spacing:-.035em}
+@media(max-width:780px){
+ .today-line{margin-bottom:28px}
+ .today-line .today-key{font-size:18px}
+}
+/* 앵커 위치는 스크립트가 잰 헤더·목차 높이(--anchor-offset)를 따른다. 스크립트가 없으면 예전 고정값을 쓴다. */
+html{scroll-padding-top:var(--anchor-offset,158px)}
+@media(max-width:780px){html{scroll-padding-top:var(--anchor-offset,136px)}}
+/* 목차 시트 안 보기 설정: 읽는 중에 글자 크기·강조 색을 바꾼다. */
+.outline-view{padding:14px 0 0}
+.outline-view>strong{display:block;margin-bottom:6px;font-size:13px;color:var(--muted)}
+.outline-view .view-settings-panel{margin:0;padding:6px 0 0;border:0;background:transparent}
+
+
+.editor-notes{margin-top:12px}.editor-notes h3{font-size:14px;margin:14px 0 4px;color:var(--ink)}.editor-notes .editor-list{margin:4px 0 12px;padding:0;list-style:none}.editor-notes .editor-list li{border:0;border-bottom:1px solid var(--line);padding:9px 0;font-size:13.5px;line-height:1.75;color:var(--muted)}.editor-notes .editor-list li:last-child{border-bottom:0}
+
+/* 첫 화면 정돈 / 2026-11-20
+   - 강의 머리: 이동 경로·제목·목차 사이 여백을 줄이고, 바로 위에 '핵심 요약' 제목이 있는 '한 문장' 라벨은 스크린리더용으로만 남긴다.
+   - 홈: 오늘의 한 문장·검색·정렬 사이 여백을 줄여 첫 강의가 더 일찍 보인다. */
+.breadcrumb{padding-top:6px}
+.summary-head h1{margin-top:6px}
+.compact-lecture #lecture-overview .summary-tier>.eyebrow{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.compact-lecture #lecture-overview .summary-tier:first-of-type{padding-top:8px}
+.today-line{margin-bottom:22px}
+.catalog-intro{margin-bottom:14px}
+.home-main .search-panel{margin-bottom:8px}
+.search-summary{margin-top:4px}
+@media(max-width:780px){
+ .breadcrumb{padding-top:4px}
+ .summary-head h1{margin-top:6px}
+ .today-line{margin-bottom:16px}
+ .catalog-intro{margin-bottom:10px}
+ .home-main .search-panel{margin-bottom:4px}
+}
+
+/* 줄 채움 / 2026-11-21
+   - 한글을 단어 단위로만 줄바꿈하면 오른쪽이 들쭉날쭉하고 줄이 짧아진다(iPhone 실측).
+     화면 폭을 꽉 채우도록 모든 글자에서 줄바꿈을 허용하고, 줄 길이를 고르게 맞추는 text-wrap(pretty·balance)은 끈다.
+   - 타임스탬프·댓글 원문(pre)은 원문 유지를 위해 이전 규칙 그대로 둔다. */
+*{word-break:break-all!important;text-wrap-style:auto!important}
+pre,pre *{word-break:keep-all!important}
+/* 조작 요소(목차 탭·버튼·칩·머리·푸터)는 글자 중간에서 끊지 않는다. */
+.reading-nav a,.sidebar a,button,.btn,summary,.eyebrow,.meta,.breadcrumb,.site-header *,.site-footer *,.detail-toc a,.outline-sheet *,.pager-link span,.card-topic{word-break:keep-all!important}
+
+/* 조회수순 정렬 / 2026-11-21: 조회수는 '조회수순'을 고른 때만 카드에 보인다. */
+.views-note{margin:0 0 10px;font-size:12px;line-height:1.6;color:var(--muted)}
+.views-note[hidden]{display:none}
+
+/* 헤더 낮춤·스크롤 자동 숨김 / 2026-11-21: 맥북에서 헤더가 커 보여 PC 헤더를 한 줄 52px로 줄이고,
+   본문을 내려 읽을 때는 숨기고 올릴 때 다시 보인다. 목차·사이드바는 헤더가 숨으면 화면 맨 위에 붙는다. */
+@media(min-width:781px){
+  html .site-header .site-header-inner{min-height:0;padding-block:8px}
+  html .site-header .site-brand{display:flex;align-items:center;gap:10px}
+  html .site-header .site-brand img.brand-symbol{width:28px;height:28px;flex-basis:28px;border-radius:7px}
+  html .site-header .site-brand .brand-name{display:flex;align-items:baseline;gap:10px;font-size:16px;line-height:1.2}
+  html .site-header .site-brand .brand-name small{display:inline;font-size:12px;letter-spacing:0}
+}
+.site-header{transition:transform .22s ease}
+.reading-nav,.sidebar{transition:top .22s ease}
+html.header-hidden .site-header{transform:translateY(-100%)}
+html.header-hidden .site-header>.read-progress{transform:translateY(3px)}
+html.header-hidden .reading-nav{top:0}
+html.header-hidden .sidebar{top:12px}
+@media(max-width:780px){html.header-hidden .sidebar{top:0}}
+.site-header:focus-within{transform:none!important}
+@media(prefers-reduced-motion:reduce){.site-header,.reading-nav,.sidebar{transition:none}}
+@media print{html.header-hidden .site-header{transform:none}}
+
+/* 강의 대표 이미지 / 2026-11-21 사용자 요청: lectures.json에 image가 있는 강의만 헤더 아래에 한 장을 둔다. */
+.lecture-hero{margin:0 0 20px}
+.lecture-hero img{display:block;width:100%;height:auto;max-height:420px;object-fit:cover;border-radius:var(--radius-card);background:var(--tint)}
+@media(max-width:780px){.lecture-hero{margin-bottom:16px}.lecture-hero img{max-height:260px}}
+@media print{.lecture-hero img{max-height:none;break-inside:avoid}}
+
+/* 상세 요약 안 이미지 / 2026-11-21 사용자 요청: 글을 읽다가 이해를 돕는 장면을 문단 사이에 둔다(강의당 최대 3장). */
+.detail-figure{margin:8px 0 24px}
+.detail-figure img{display:block;width:100%;height:auto;max-height:380px;object-fit:cover;border-radius:var(--radius-card);background:var(--tint)}
+.detail-figure figcaption{margin:8px 2px 0;font-size:13px;line-height:1.7;color:var(--muted)}
+@media(max-width:780px){.detail-figure img{max-height:240px}}
+@media print{.detail-figure{break-inside:avoid}.detail-figure img{max-height:none}}
+
+/* Shared reading measure and responsive gutters. */
+:root{--gutter:24px;--reading-measure:800px;--site-max-width:800px}
+@media(max-width:780px){:root{--gutter:14px}}
+.site-shell,.site-header-inner,.site-footer-inner{max-width:none;width:min(var(--site-max-width),100% - 2*var(--gutter));margin-inline:auto}
+.compact-lecture,.summary-page{max-width:none;width:100%}
+.compact-lecture .lecture-section,.compact-lecture .summary-tier,.compact-lecture .lecture-hero,.compact-lecture .source-disclosure,.compact-lecture .editor-notes{max-width:none}
+.compact-lecture .lecture-section .detail-body p,.compact-lecture .lecture-section .detail-body h3,.compact-lecture .lecture-section .detail-body .detail-points li{max-width:none}
+
+/* 도입(2026-11-22): 한 문장 + 내용에 따라 달라지는 블록. 해볼 일은 언제·할 일·확인 세 칸과 강연자 인용, 영상 시각 링크를 한 카드에 둔다.
+   단계 펼침(.intro-steps details)은 기존 실천 포인트의 details 규칙을 그대로 쓴다. */
+.intro-block h3{font-size:calc(16px*var(--reading-scale));font-weight:700;margin:0 0 12px}
+.practice-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.practice-list>li{padding:16px 18px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface)}
+.practice-cells{margin:0;display:grid;gap:8px}
+.practice-cells>div{display:grid;grid-template-columns:3.4em minmax(0,1fr);column-gap:12px;align-items:baseline}
+.practice-cells dt{font-size:calc(13px*var(--reading-scale));font-weight:700;color:var(--accent);line-height:1.7}
+.practice-cells dd{margin:0;font-size:calc(15px*var(--reading-scale));font-weight:550;line-height:1.75}
+.practice-quote{margin:12px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line-strong)}
+.practice-quote p{margin:0;font-size:calc(14px*var(--reading-scale));line-height:1.8;color:var(--muted)}
+.practice-list .practice-source{margin:4px 0 0}
+@media(max-width:780px){.practice-list>li{padding:14px 16px}.practice-cells>div{grid-template-columns:3em minmax(0,1fr);column-gap:10px}}
+
+/* 페이지 구조 개편(2026-11-23): 해볼 일 카드는 할 일이 주, 언제·확인은 보조. 하단 두 접힘은 하나로. 여백은 한 호흡으로 이어지게 맞춘다. */
+#lecture-overview .summary-tier{margin:18px 0}
+.compact-lecture #lecture-overview .summary-list li{padding-top:12px;padding-bottom:12px;line-height:1.75}
+.practice-list{gap:10px}
+.practice-list>li{padding:14px 16px}
+.practice-cells{gap:6px}
+.practice-cells>div{grid-template-columns:3.2em minmax(0,1fr);column-gap:10px}
+.practice-cells dt{font-size:calc(12px*var(--reading-scale));font-weight:600;color:var(--muted)}
+.practice-cells dd{font-size:calc(14px*var(--reading-scale));font-weight:450;line-height:1.7;color:var(--muted)}
+.practice-cells>div:nth-child(2) dt{color:var(--accent)}
+.practice-cells>div:nth-child(2) dd{font-size:calc(16px*var(--reading-scale));font-weight:650;line-height:1.65;color:var(--ink)}
+.practice-quote{margin:8px 0 0;padding-left:12px}
+.practice-quote p{font-size:calc(13px*var(--reading-scale));line-height:1.75}
+.practice-list .practice-source{margin:0;font-size:calc(12.5px*var(--reading-scale));font-weight:500}
+@media(max-width:780px){.practice-list>li{padding:12px 14px}.practice-cells>div{grid-template-columns:3em minmax(0,1fr);column-gap:8px}}
+.notes-block h3,.editor-notes>h3{font-size:15px;font-weight:650;margin:16px 0 6px;color:var(--ink)}
+.editor-notes{margin-top:14px;padding-top:2px;border-top:1px solid var(--line)}
+.editor-notes h4{font-size:13.5px;font-weight:650;margin:12px 0 4px;color:var(--ink)}
+.lecture-pager{margin-top:28px}
+.compact-lecture{padding-bottom:8px}
+.practice-quote .practice-source{display:inline;min-height:0;margin:0 0 0 4px;white-space:nowrap}
+
+
+/* 라벨이 있는 항목: 라벨은 굵은 한 줄, 설명은 그 아래 (2026-11-23 사용자 요청) */
+.point-label{display:block;font-weight:700;margin:0 0 2px}
+.detail-body .detail-highlight{
+ color:inherit;
+ font-weight:650;
+ background:linear-gradient(transparent 45%,var(--tint) 45%);
+ -webkit-box-decoration-break:clone;
+ box-decoration-break:clone;
+}
+@media(forced-colors:active){
+ .detail-body .detail-highlight{text-decoration:underline}
+}
+.compact-lecture .lecture-section .detail-body .detail-points{list-style:none;padding-left:0}
+.compact-lecture #lecture-overview .summary-list>li,
+.compact-lecture .detail-body .detail-points>li{
+ display:grid;
+ grid-template-columns:14px minmax(0,1fr);
+ column-gap:8px;
+}
+.compact-lecture #lecture-overview .summary-list>li::before,
+.compact-lecture .detail-body .detail-points>li::before{
+ content:"";
+ width:6px;
+ height:6px;
+ margin:calc((1lh - 6px) / 2) 0 0 2px;
+ border-radius:50%;
+ background:var(--accent);
+}
+.point-content{min-width:0;overflow-wrap:anywhere}
+/* 강의 목록과 핵심 요약의 읽는 순서 */
+.home-main .catalog-intro{margin-bottom:20px}
+.today-line{margin-bottom:16px}
+.today-line .eyebrow{margin-bottom:6px}
+.today-line .today-source{margin-top:6px}
+.catalog-order{flex-wrap:wrap;gap:4px 12px}
+.catalog-results{margin:0;color:var(--muted)}
+.catalog-results strong{color:var(--ink)}
+.home-main .lecture{padding:16px 0 18px}
+.home-main .lecture h2{margin:0 0 4px}
+.home-main .lecture .card-lead{margin-top:6px}
+.compact-lecture .summary-head{margin-bottom:14px}
+.compact-lecture .summary-head h1{margin-bottom:8px}
+.compact-lecture #lecture-overview .summary-tier{margin:12px 0;border-bottom:0}
+.compact-lecture #lecture-overview .intro-points .summary-list,
+.compact-lecture #lecture-overview .intro-quote{max-width:68ch}
+.compact-lecture #lecture-overview .intro-points .summary-list li{padding-top:3px;padding-bottom:3px;border:0;margin-bottom:0}
+@media(max-width:780px){
+ .home-main .catalog-intro{margin-bottom:14px}
+ .today-line{margin-bottom:12px}
+ .home-main .lecture-grid{row-gap:0}
+ .home-main .lecture{padding:14px 0 12px}
+}
+
+/* Personal library cards and the shared appearance panel. */
+.lecture-card,.today-line{position:relative;isolation:isolate}
+.stretched-link::after{content:"";position:absolute;inset:0}
+.stretched-link:focus-visible::after{border-radius:var(--link-focus-radius,0);outline:2px solid var(--focus-color);outline-offset:-2px}
+.lecture-card .card-link{color:inherit;text-decoration:none}
+.lecture-card .card-actions,.today-random{position:relative;z-index:1}
+.lecture-card .card-context{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.lecture-card .card-context .meta{min-width:0;flex-wrap:wrap;row-gap:2px;margin:0}
+.lecture-card .card-actions{display:flex;flex:none}
+.card-actions button,.appearance-toggle,.today-random,.detail-read{min-height:var(--tap-target);color:var(--ink);border-radius:var(--radius-control)}
+.card-actions button,.appearance-toggle,.today-random{background:transparent;border:0}
+.card-actions button,.appearance-toggle{min-width:var(--tap-target)}
+.card-actions button{color:var(--muted);font-size:17px;padding:0}
+.card-actions button[aria-pressed="true"],.detail-read[aria-pressed="true"]{color:var(--accent);background:var(--tint)}
+.detail-read{background:var(--surface);border:1px solid var(--line)}
+.lecture-card.is-read .card-link{color:var(--muted)}
+.lecture-card.is-read .card-link:hover{color:var(--accent)}
+.today-line{margin:8px 0 20px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.today-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.today-heading .eyebrow{margin:0}
+.today-random,.detail-read{padding:0 12px;font-size:13px}
+.today-random{padding-inline-end:0;color:var(--muted)}
+.today-line .today-key{line-height:1.6;margin-top:2px;font-weight:600;word-break:keep-all!important;overflow-wrap:anywhere}
+.home-main .lecture-card .card-link{word-break:keep-all!important;overflow-wrap:anywhere}
+.home-main .lecture-card .card-lead{margin-top:0}
+/* Compact tags keep a full-height hit area around the shorter selection pill. */
+.home-main .filter-chips button{position:relative;isolation:isolate;min-height:var(--tap-target);min-width:var(--tap-target);padding-block:0;border:0;border-radius:var(--radius-control)}
+.home-main .filter-chips button[aria-pressed="true"]{background:transparent;color:var(--ink);font-weight:700}
+.home-main .filter-chips button[aria-pressed="true"]::before{content:"";position:absolute;z-index:-1;inset:9px 0;background:var(--tint);border:1px solid var(--line);border-radius:999px;pointer-events:none}
+.site-header-inner{display:flex;align-items:center;justify-content:space-between}
+.header-settings{position:relative;margin-inline-start:auto;flex:none}
+.header-settings .view-settings-panel{position:absolute;inset-inline-end:0;inset-block-start:100%;width:min(320px,calc(100vw - 32px));box-sizing:border-box;margin-top:6px;background:var(--surface);box-shadow:0 6px 18px var(--shadow-color,rgba(0,0,0,.18))}
+.header-settings [data-theme-choice]{min-height:var(--tap-target);padding:0 8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--radius-control);font:inherit}
+.header-settings [data-theme-choice][aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--tint)}
+.header-settings [hidden],.today-random[hidden],.card-actions button[hidden],.filter-chips button[hidden]{display:none}
+.detail-meta-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px}
+.detail-read{display:inline-flex;align-items:center;gap:6px;padding-inline:8px;background:transparent;border:0;white-space:nowrap}
+/* 스크립트가 버튼을 켜기 전에도 자리를 잡아 둔다. 켜질 때 대표 이미지와 핵심 요약이 44px 밀리지 않는다(레이아웃 이동 0). */
+.detail-read[hidden]{display:inline-flex!important;visibility:hidden}
+@media(max-width:780px){
+ .today-line{margin:4px 0 16px;padding-bottom:12px}
+ .today-line .today-key{font-size:17px}
+ .today-line .today-source{margin-top:8px;font-size:13px}
+ .home-main .filter-chips{flex-wrap:wrap;overflow:visible;gap:0 2px;padding:0;mask-image:none;-webkit-mask-image:none}
+ .home-main .filter-chips button{padding-inline:8px}
+ .home-main .catalog-order{padding-bottom:0}
+ .home-main .lecture-card .meta{font-size:12px}
+}
+@media print{.header-settings,.detail-read,.card-actions,.today-random{display:none}}
+
+/* Keep lecture-specific reading surfaces and boundaries on the shared palette. */
+.compact-lecture .lecture-section,.compact-lecture .source-disclosure{border-color:var(--line)}
+.compact-lecture .practice-list>li,.compact-lecture .detail-body blockquote{background:var(--surface);border-color:var(--line)}
+.compact-lecture .timeline-preview,.compact-lecture .timeline-box>pre{background:var(--card-bg);color:var(--ink);border-color:var(--line)}
+.compact-lecture .detail-body blockquote,.compact-lecture .practice-quote{color:var(--muted);border-inline-start-color:var(--line-strong)}
+
+/* Quiet catalog controls with separate subject and personal filters. */
+.today-line{background:var(--library-feature);border:0;border-radius:var(--library-radius);padding:0 var(--space-5) var(--space-4)}
+.today-random{display:inline-flex;align-items:center;gap:6px}
+.home-main .search-controls{gap:8px}
+.home-main .search-field{position:relative;flex:1;min-width:0}
+.home-main .search-field .search{width:100%;padding-inline:38px 44px}
+.search-icon{position:absolute;inset-inline-start:12px;inset-block-start:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search-field .search::-webkit-search-cancel-button{display:none}
+.search-clear,.bookmark-filter{min-height:var(--tap-target);border:0;border-radius:var(--radius-control);background:transparent;color:var(--muted)}
+.search-clear{position:absolute;inset-inline-end:0;inset-block-start:50%;transform:translateY(-50%);width:var(--tap-target);font-size:21px}
+.search-clear[hidden],.bookmark-filter[hidden]{display:none}
+.bookmark-filter{flex:none;display:inline-flex;align-items:center;gap:5px;padding-inline:8px;font-size:12px}
+.bookmark-filter[aria-pressed="true"]{background:var(--tint);color:var(--accent)}
+.lecture-card .card-actions{gap:4px}
+.lecture-card .card-actions button{width:var(--tap-target);height:var(--tap-target)}
+.read-mark{display:inline-grid;place-items:center;width:17px;height:17px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%;vertical-align:middle}
+.lecture-card [data-library-toggle="read"][aria-pressed="true"]{background:transparent}
+[data-library-toggle="read"][aria-pressed="true"] .read-mark{border-color:transparent;background:var(--accent);color:var(--on-accent)}
+[data-library-toggle="read"][aria-pressed="true"] .read-mark::before{content:"✓";font-size:11px;line-height:1}
+.lecture-card .meta-dot{color:var(--muted)}
+@media(max-width:780px){
+ .home-main .home-title{margin-top:21px}
+ .home-main .catalog-intro{margin-bottom:10px}
+ .today-line{padding:0 12px 12px}
+}
+
+
+/* Keep Korean words together in the reading text, with a fallback for long tokens. */
+@media(max-width:780px){
+ .compact-lecture :is(.summary-head h1,.lecture-section h2,.lecture-section h3),
+ .compact-lecture :is(#lecture-overview,#lecture-detail) :is(p,li,h4,blockquote,p *,li *){
+  word-break:keep-all!important;
+  overflow-wrap:anywhere;
+ }
+}
+
+/* Rounded search and quiet surfaces for browsing and reading. */
+.home-main,.compact-lecture{
+ --library-radius:16px;
+ --library-feature:var(--feature-surface);
+ --library-selected:var(--tint);
+}
+:root[data-theme="dark"] :is(.home-main,.compact-lecture){
+ --library-feature:var(--feature-surface);
+ --library-selected:var(--tint);
+}
+.today-line,.home-main .lecture{--link-focus-radius:var(--library-radius)}
+.home-main .home-title{letter-spacing:-.035em}
+.today-line .eyebrow{color:var(--quote-muted);letter-spacing:0}
+.today-line .today-key{max-width:38em;letter-spacing:-.025em}
+.today-line .today-source{text-underline-offset:.2em}
+.discovery-panel{
+ margin-block:0 var(--space-3);padding:var(--space-3) var(--space-4) 0;
+ background:var(--surface);border:1px solid var(--line);border-radius:var(--library-radius)
+}
+.home-main .discovery-panel .search-panel{margin:0;padding:0;background:transparent}
+.discovery-panel .search-field .search{
+ min-height:var(--tap-target);background:var(--paper);border:1px solid transparent;border-radius:100vmax
+}
+.discovery-panel .search-field .search:focus-visible{border-color:var(--focus-color)}
+.discovery-panel .search-clear,.discovery-panel .bookmark-filter{border-radius:100vmax}
+.discovery-panel .bookmark-filter{padding-inline:10px}
+.discovery-panel .bookmark-filter[aria-pressed="true"]{background:var(--library-selected);color:var(--ink)}
+.discovery-panel .filter-chips{margin:2px 0 0}
+.home-main .discovery-panel .filter-chips button{border-radius:100vmax}
+.home-main .discovery-panel .filter-chips button[aria-pressed="true"]::before{
+ inset-block:7px;background:var(--library-selected);border-color:transparent
+}
+.discovery-panel .catalog-order{min-height:var(--tap-target);padding:0;border-top:1px solid var(--line)}
+.discovery-panel .catalog-results{font-variant-numeric:tabular-nums}
+.discovery-panel .views-note{margin:0 0 var(--space-2)}
+
+.home-main .lecture-grid{row-gap:var(--space-2)}
+.home-main .lecture,.home-main .lecture:last-of-type{
+ padding:var(--space-4) var(--space-5);background:var(--surface);
+ border:1px solid var(--line);border-radius:var(--library-radius)
+}
+.home-main .lecture h2{letter-spacing:-.025em}
+.compact-lecture .detail-toc,.compact-lecture .source-disclosure{
+ background:var(--surface);border-radius:var(--library-radius)
+}
+.compact-lecture .reading-nav a[aria-current="location"]{color:var(--ink)}
+@media(max-width:780px){
+ .today-line{padding-inline:var(--space-4)}
+ .discovery-panel{padding:var(--space-2) var(--space-3) 0;margin-bottom:var(--space-2)}
+ .home-main .discovery-panel .filter-chips button{padding-inline:7px}
+ .discovery-panel .catalog-order{column-gap:6px;row-gap:0}
+ .home-main .lecture,.home-main .lecture:last-of-type{padding:var(--space-3) var(--space-4)}
+}
+
+.search-section-link{position:relative;z-index:1;display:block;align-self:flex-start;min-height:var(--tap-target);margin-top:4px;padding-block:10px;box-sizing:border-box;color:var(--accent);font-size:13px;line-height:1.5;text-underline-offset:3px;word-break:keep-all!important;overflow-wrap:anywhere}
+
+/* Editorial archive: paper surfaces with the existing rounded discovery controls. */
+:root{
+ --header-bg:rgba(242,244,249,.96);
+ --header-solid:var(--paper);
+ --editorial-feature:var(--feature-surface);
+ --quote-ink:#1d1b20;
+ --quote-muted:#49454f;
+ --quote-primary:var(--accent);
+ --editorial-link:var(--accent);
+ --editorial-active:var(--on-accent-container);
+ --editorial-active-bg:var(--tint);
+}
+:root[data-theme="dark"]{
+ --editorial-feature:var(--feature-surface);
+ --quote-ink:#e6e0e9;
+ --quote-muted:#cac4d0;
+ --quote-primary:var(--accent);
+ --editorial-link:var(--accent);
+ --editorial-active:var(--on-accent-container);
+ --editorial-active-bg:var(--tint);
+}
+.site-header .site-brand{font-size:15px;gap:8px}
+.site-header .site-brand img.brand-symbol{width:28px;height:28px;flex-basis:28px}
+.site-header .appearance-toggle{color:var(--muted)}
+.home-main .home-title{color:var(--ink)}
+.today-line{background:var(--editorial-feature);border-inline-start:3px solid var(--quote-primary);color:var(--quote-ink);padding:var(--space-1) var(--space-5) var(--space-4)}
+.today-line .today-key{font-family:"AppleMyungjo","Nanum Myeongjo",Batang,serif;font-size:clamp(18px,3vw,23px);font-weight:600;line-height:1.65}
+.today-line .today-source{color:var(--quote-primary);text-decoration:underline;text-decoration-thickness:1px}
+.today-line .today-source::before{content:"↗";display:inline-block;margin-inline-end:.4em}
+@media(prefers-reduced-motion:no-preference){
+ .today-key.is-changing{animation:editorial-fade 180ms ease-out}
+ @keyframes editorial-fade{from{opacity:.4}to{opacity:1}}
+}
+.discovery-panel .catalog-sort{min-height:var(--tap-target);width:auto;max-width:100%;padding:0 8px;border:0;background:transparent;color:var(--ink);font:inherit;border-radius:var(--radius-control)}
+.discovery-panel .catalog-sort:focus-visible{outline:2px solid var(--focus-color)}
+.home-main .lecture-card h2{margin-bottom:var(--space-1)}
+.home-main .lecture-card .card-lead{margin:0;color:var(--ink);font-weight:450;word-break:keep-all!important;overflow-wrap:anywhere}
+.lecture-card .card-context .meta{column-gap:8px}
+.lecture-card .card-timing{display:inline-flex;align-items:baseline;gap:6px;max-width:100%;white-space:nowrap}
+.lecture-card .meta .card-topic{
+ color:var(--topic-ink,var(--muted));background:var(--topic-paper,var(--tint));border-radius:100vmax;
+ padding:2px 8px;font-size:11px;letter-spacing:0;line-height:1.5
+}
+.lecture-card[data-topic="명상"]{--topic-paper:#ece7f3;--topic-ink:#554265}
+.lecture-card[data-topic="몸과 수면"]{--topic-paper:#e3edf1;--topic-ink:#345466}
+.lecture-card[data-topic="감정과 뇌"]{--topic-paper:#f4e8df;--topic-ink:#704731}
+.lecture-card[data-topic="마음근력"]{--topic-paper:#e6ece2;--topic-ink:#425443}
+:root[data-theme="dark"] .lecture-card[data-topic="명상"]{--topic-paper:#362f43;--topic-ink:#ded0ed}
+:root[data-theme="dark"] .lecture-card[data-topic="몸과 수면"]{--topic-paper:#263944;--topic-ink:#c4dce8}
+:root[data-theme="dark"] .lecture-card[data-topic="감정과 뇌"]{--topic-paper:#44342c;--topic-ink:#f0d4c3}
+:root[data-theme="dark"] .lecture-card[data-topic="마음근력"]{--topic-paper:#2e3c31;--topic-ink:#cadcc8}
+.lecture-card [data-library-toggle="bookmarks"][aria-pressed="true"]{color:var(--editorial-active);background:var(--editorial-active-bg)}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .home-main .lecture-card:hover,.home-main .lecture-card:last-of-type:hover{transform:translateY(-2px);border-color:var(--line-strong);box-shadow:none}
+}
+.home-main .empty{margin:12px 0 0;padding:24px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--library-radius)}
+.empty-icon{display:block;margin:0 auto 8px;color:var(--editorial-link)}
+.empty [data-empty-message]{margin:0}
+.empty-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.empty-actions .btn{min-height:var(--tap-target);margin:0;border-radius:100vmax}
+.site-footer-inner{font-size:12px}
+@media(max-width:768px){
+ .today-line{padding-inline:var(--space-3)}
+ .home-main .discovery-panel .filter-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ .home-main .discovery-panel .filter-chips button{flex:none}
+}
+
+/* Choose a summary quickly; keep the existing paper and editorial palette. */
+.site-header .appearance-toggle{display:inline-flex;align-items:center;gap:6px;padding-inline:8px;font-size:13px}
+.today-line{padding-block:0 var(--space-3)}
+.today-line .today-key{font-size:clamp(18px,2vw,21px);line-height:1.55;margin-block:var(--space-2)}
+.today-line .today-source::before{content:"→"}
+.today-line[hidden],.resume-reading[hidden],.search-context[hidden]{display:none}
+.lecture-card .card-context{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2)}
+.lecture-card .card-actions{justify-self:end}
+.lecture-card .card-timing{white-space:normal;flex-wrap:wrap;gap:4px}
+.lecture-card .card-reading{flex-basis:100%;color:var(--editorial-link);font-weight:600}
+.lecture-card .card-actions button{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;min-width:var(--tap-target);padding-inline:8px;font-size:12px;white-space:nowrap}
+.lecture-card .card-actions button>span:first-child{font-size:17px}
+.lecture-card .card-actions .read-mark{border-radius:4px;width:15px;height:15px}
+.reading-estimate{color:var(--editorial-link);font-weight:600}
+.search-context{margin:var(--space-2) 0 0;color:var(--muted);font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.search-context mark{background:var(--editorial-active-bg);color:var(--editorial-active);font-weight:600}
+.resume-reading{display:flex;align-items:center;gap:var(--space-2);margin-block:0 var(--space-3);padding:var(--space-3) var(--space-4);border:1px solid var(--line);border-radius:var(--library-radius);background:var(--surface)}
+.resume-reading>a{display:grid;gap:2px;flex:1;min-width:0;min-height:var(--tap-target);text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
+.resume-reading strong{font-size:12px;color:var(--editorial-link)}
+.resume-reading small{color:var(--muted);font-size:12px}
+.resume-reading button{flex:none;background:transparent;color:var(--muted);min-width:var(--tap-target);min-height:var(--tap-target);padding:0;border:0;font-size:22px}
+.detail-outline{margin:0 0 var(--space-5);border:1px solid var(--line);border-radius:var(--library-radius);background:var(--surface)}
+.detail-outline>summary{display:flex;align-items:center;gap:var(--space-2);min-height:var(--tap-target);padding:var(--space-2) var(--space-4);font-size:14px;color:var(--ink);cursor:pointer;list-style:none}
+.detail-outline>summary::-webkit-details-marker{display:none}
+.detail-outline>summary>span{margin-inline-start:auto;color:var(--muted);font-size:12px;flex:none}
+.detail-outline .outline-close-label,.detail-outline[open] .outline-open-label{display:none}
+.detail-outline[open] .outline-close-label{display:inline}
+.compact-lecture .detail-outline .detail-toc{margin:0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
+@media(max-width:780px){
+ .lecture-card .card-context{grid-template-columns:minmax(0,1fr)}
+ .lecture-card .card-actions{justify-content:flex-end;margin-top:-4px}
+ .lecture-card .card-context .meta{row-gap:4px}
+ .lecture-card .card-timing{flex-basis:100%}
+ .today-line .today-key{font-size:18px}
+}
+@media print{.resume-reading{display:none}.detail-outline{display:none}}
+
+/* Material 3 surface-container paired with on-surface and primary roles. */
+.today-line .today-key{color:var(--quote-ink)}
+.today-line .today-random{color:var(--quote-muted)}
+
+
+/* Compact catalog: one save action at the title, read state in the metadata row. */
+.home-main .lecture-card,.home-main .lecture-card:last-of-type{padding:14px 16px}
+.home-main .lecture-card h2{padding-inline-end:36px;font-size:19px;line-height:1.35;margin:0 0 6px}
+.home-main .lecture-card .card-lead{font-size:14px;line-height:1.6;-webkit-line-clamp:2}
+.lecture-card .card-context{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:4px}
+.lecture-card .card-actions{display:contents}
+.lecture-card .card-actions button{position:relative;z-index:1;margin:0;background:transparent}
+.lecture-card .card-actions [data-library-toggle="bookmarks"]{position:absolute;inset-block-start:7px;inset-inline-end:7px;width:44px;height:44px;padding:0;border-radius:50%;color:var(--muted)}
+.lecture-card [data-bookmark-label]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lecture-card .bookmark-symbol{display:block}
+.lecture-card [data-library-toggle="bookmarks"][aria-pressed="true"]{background:var(--quote-surface,var(--editorial-feature));color:var(--quote-primary)}
+.lecture-card [data-library-toggle="bookmarks"][aria-pressed="true"] .bookmark-symbol{fill:currentColor}
+.lecture-card .card-context .meta{gap:4px 8px;align-items:center;font-size:11px;line-height:1.6}
+.lecture-card .card-reading{flex-basis:auto;color:var(--muted);font-weight:500}
+.lecture-card .card-timing{flex-basis:auto;white-space:normal;gap:0}
+.lecture-card .card-timing .meta-dot,.lecture-card .card-duration{display:none}
+.lecture-card .card-actions [data-library-toggle="read"]{min-width:44px;min-height:44px;padding-inline:4px;font-size:11px;color:var(--muted)}
+.lecture-card.is-read .card-actions [data-library-toggle="read"]{color:var(--quote-primary)}
+.lecture-card.is-read .read-mark{background:var(--quote-primary);color:var(--on-accent)}
+

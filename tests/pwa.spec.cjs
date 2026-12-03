@@ -129,7 +129,9 @@ test('all lecture pages share the header panel and restore all appearance settin
     await expect(root).toHaveAttribute('data-text-size','lg');
     await expect(page.locator('.site-footer button')).toHaveCount(0);
     const readingSurfaces=await page.evaluate(()=>{
-      const expected=['rgb(24, 29, 49)'];
+      // 색 값은 고정하지 않는다. 읽기 면이 지금 테마의 --surface를 쓰는지만 본다.
+      const probe=document.body.appendChild(document.createElement('div'));probe.style.backgroundColor='var(--surface)';
+      const expected=[getComputedStyle(probe).backgroundColor];probe.remove();
       return [...document.querySelectorAll('.practice-list>li,.detail-body blockquote,.timeline-preview')]
         .filter(el=>el.getClientRects().length>0)
         .every(el=>expected.includes(getComputedStyle(el).backgroundColor));
