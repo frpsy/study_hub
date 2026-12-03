@@ -1,7 +1,7 @@
 """Generate lecture pages: an intro (one sentence + content-driven blocks) plus timestamps and an optional detailed summary."""
 from pathlib import Path
 import html,json,re,sys
-from build_library import page,R,first_key_point
+from build_library import page,R,first_key_point,ASSET_VERSION
 from reading_text import reading_minutes
 E=html.escape
 def block_html(t, highlight=None):
@@ -18,6 +18,7 @@ def block_html(t, highlight=None):
  return '<ul class="detail-points" role="list">'+''.join(point_html(i) for i in t['list'])+'</ul>'
 
 FIGURE_KINDS=('pair','tree','ladder','flow','grid')
+FIGURE_MODES=(None,'switch','check')
 TONES=('calm','lift','core')
 def figure_html(figure,index):
  """A figure is a static, fully visible diagram: {"kind","title","items":[{"l","t","tone"?}],"note"?,"root"?,"link"?}."""
@@ -25,11 +26,26 @@ def figure_html(figure,index):
  if kind not in FIGURE_KINDS or not figure.get('title') or not items or not all(i.get('l') and i.get('t') and i.get('tone') in (None,)+TONES for i in items):
   raise ValueError(f'detail-{index}: figure needs a known kind, a title and items with l and t')
  if kind=='tree' and not figure.get('root'):raise ValueError(f'detail-{index}: tree figure needs a root')
+ mode=figure.get('mode')
+ if mode not in FIGURE_MODES:raise ValueError(f'detail-{index}: figure mode must be switch or check')
+ mode_attr=f' data-mode="{mode}"' if mode else ''
  note=f'<span class="figure-note">{E(figure["note"])}</span>' if figure.get('note') else ''
  root=f'<div class="figure-root">{E(figure["root"])}</div>' if kind=='tree' else ''
  rows=''.join('<li'+(f' class="tone-{i["tone"]}"' if i.get('tone') else '')+f'><strong>{E(i["l"])}</strong>{E(i["t"])}</li>' for i in items)
  link=f'<p class="figure-link">{E(figure["link"])}</p>' if figure.get('link') else ''
- return f'<figure class="lecture-figure figure-{kind}"><figcaption><span class="figure-title">{E(figure["title"])}</span>{note}</figcaption>{root}<ul class="figure-items" role="list">{rows}</ul>{link}</figure>'
+ return f'<figure class="lecture-figure figure-{kind}"{mode_attr}><figcaption><span class="figure-title">{E(figure["title"])}</span>{note}</figcaption>{root}<ul class="figure-items" role="list">{rows}</ul>{link}</figure>'
+
+def slider_html(slider,index):
+ """A period scale: {"title","unit","max","stages":[{"from","l","t"}]}. Every stage is visible text without JavaScript."""
+ stages=slider.get('stages') or [];top=slider.get('max')
+ starts=[s.get('from') for s in stages]
+ if not slider.get('title') or not slider.get('unit') or not isinstance(top,int) or not stages or starts[0]!=1 or starts!=sorted(set(starts)) or starts[-1]>top or not all(s.get('l') and s.get('t') for s in stages):
+  raise ValueError(f'detail-{index}: slider needs title, unit, max and stages starting at 1 in order with l and t')
+ rows=''.join(f'<li data-from="{s["from"]}"><strong>{E(s["l"])}</strong><span>{E(s["t"])}</span></li>' for s in stages)
+ return f'<div class="lecture-slider" data-max="{top}" data-unit="{E(slider["unit"],quote=True)}"><p class="slider-title">{E(slider["title"])}</p><ul class="slider-stages" role="list">{rows}</ul></div>'
+
+def is_interactive(record):
+ return bool(record.get('explore')) or any('slider' in s or (s.get('figure') or {}).get('mode') for s in record.get('detail',[]))
 
 def core_sessions(timeline):
  """(time, title) rows under '■ 핵심 세션' in the pasted timeline, up to the next marker."""
@@ -59,7 +75,7 @@ def detail_section_html(section,index):
   or sum(p.count(highlight) for p in paragraphs if isinstance(p,str))!=1
  ):
   raise ValueError(f'detail-{index}: highlight must match exactly once in a paragraph')
- return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)+(figure_html(section['figure'],index) if section.get('figure') else '')
+ return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)+(figure_html(section['figure'],index) if section.get('figure') else '')+(slider_html(section['slider'],index) if section.get('slider') else '')
 
 def editor_html(groups):
  """Limits, supplements and evidence checks live only here, inside the closed sources-and-notes fold at the page end."""
@@ -118,9 +134,11 @@ def render(row,record,mini,prev=None,nxt=None):
   outline=''.join(f'<li><a href="#detail-{i+1}">'+E(b['h'])+'</a></li>' for i,b in enumerate(record['detail']))
   second+=f'<section id="lecture-detail" class="lecture-section"><h2>상세 요약</h2><details class="detail-outline"><summary>이 강의에서 다루는 질문 {len(record["detail"])}개<span class="outline-open-label">펼치기</span><span class="outline-close-label">접기</span></summary><nav class="detail-toc" aria-label="상세 요약 소제목"><ol>{outline}</ol></nav></details><div class="detail-body">{blocks}</div></section>'
  timeline_text=E(record['timeline'])
+ watch=f' data-watch="{E(youtube_url,quote=True)}"' if youtube_url and 'watch?v=' in youtube_url else ''
+ explorer=f'<div class="timeline-explorer" data-timeline-explorer{watch} hidden></div>' if record.get('explore') else ''
  preview=E('\n'.join(record['timeline'].splitlines()[:4]))
  actions.append('<a class="btn secondary" href="#lecture-comment">타임스탬프로 이동</a>')
- second+=f'<section id="lecture-comment" class="lecture-section"><span id="timeline"></span><h2>타임스탬프</h2><div class="actions"><button id="copy" data-copy-target="comment" type="button">타임스탬프 복사</button></div><span id="status" role="status" aria-live="polite"></span><details class="timeline-box"><summary><span class="timeline-preview">{preview}</span><span class="timeline-open-label">전체 타임스탬프 보기</span><span class="timeline-close-label">타임스탬프 접기</span></summary><pre id="comment" tabindex="0"><code>{timeline_text}</code></pre></details></section>'
+ second+=f'<section id="lecture-comment" class="lecture-section"><span id="timeline"></span><h2>타임스탬프</h2><div class="actions"><button id="copy" data-copy-target="comment" type="button">타임스탬프 복사</button></div><span id="status" role="status" aria-live="polite"></span>{explorer}<details class="timeline-box"><summary><span class="timeline-preview">{preview}</span><span class="timeline-open-label">전체 타임스탬프 보기</span><span class="timeline-close-label">타임스탬프 접기</span></summary><pre id="comment" tabindex="0"><code>{timeline_text}</code></pre></details></section>'
  action=''.join(actions)
  sources=''.join(f'<li><a href="{E(s["url"],quote=True)}" target="_blank" rel="noopener">{E(s["label"])}</a></li>' for s in record['sources'])
  sections=[('lecture-overview','핵심 요약')]+([('lecture-detail','상세 요약')] if detailed else [])+[('lecture-comment','타임스탬프')]+[('lecture-sources','출처')]
@@ -133,6 +151,8 @@ def render(row,record,mini,prev=None,nxt=None):
  if img:
   hero=f'<figure class="lecture-hero"><img src="../{E(img["src"],quote=True)}" width="{int(img["width"])}" height="{int(img["height"])}" alt="{E(img["alt"],quote=True)}" decoding="async" fetchpriority="high"></figure>'
  body=body.replace('</header>'+old,'</header>'+hero+section_nav+old)
+ # 상호작용을 쓰는 강의만 스크립트를 불러온다.
+ if is_interactive(record):body+=f'<script src="../assets/lecture-interactive.js?v={ASSET_VERSION}" defer></script>'
  return page(row['title'],body,base='../',description=first_key_point(record),path=f'lectures/{vid}.html')
 def build(check=False):
  records=load('lecture_compact.json');minis=load('mini_courses.json');issues=[]

@@ -1,0 +1,81 @@
+// 도식·타임라인 상호작용. 특정 강의 id를 박지 않고 데이터에서 상호작용을 쓰는 강의를 고른다.
+const {test,expect}=require('@playwright/test');
+const records=require('../data/lecture_compact.json');
+const lectures=require('../lectures.json');
+const interactive=lectures.map(row=>({id:row.id,record:records[row.id]}))
+  .filter(({record})=>record.explore||record.detail.some(s=>s.slider||s.figure?.mode));
+const url=id=>`/lectures/${id}.html`;
+const overflow=page=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+
+test('at least one lecture uses the interactive parts',()=>{expect(interactive.length).toBeGreaterThan(0);});
+
+for(const {id,record} of interactive){
+  test(`without scripts every diagram item, stage and timeline line is readable: ${id}`,async({browser})=>{
+    const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:375,height:812}});
+    const page=await context.newPage();await page.goto(url(id));
+    for(const item of await page.locator('.figure-items>li,.slider-stages>li').all())await expect(item).toBeVisible();
+    await expect(page.locator('.ix-choices,.ix-range,.ix-check')).toHaveCount(0);
+    await expect(page.locator('[data-timeline-explorer]')).toBeHidden();
+    expect(await overflow(page)).toBeLessThanOrEqual(1);
+    await context.close();
+  });
+
+  test(`diagrams switch, check and slide by keyboard without storing anything: ${id}`,async({page})=>{
+    const errors=[];page.on('pageerror',error=>errors.push(error.message));
+    await page.setViewportSize({width:375,height:812});
+    await page.goto(url(id));
+    const stored=()=>page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+    const before=await stored();
+    const detail=await page.locator('.detail-body>p').allTextContents();
+
+    for(const figure of await page.locator('.lecture-figure[data-mode="switch"]').all()){
+      const items=figure.locator('.figure-items>li');const total=await items.count();
+      const choices=figure.locator('.ix-choice');
+      await expect(choices).toHaveCount(total+1);
+      await choices.nth(1).focus();await page.keyboard.press('Enter');
+      await expect(choices.nth(1)).toHaveAttribute('aria-pressed','true');
+      await expect(items.filter({visible:true})).toHaveCount(1);
+      await choices.first().click();
+      await expect(items.filter({visible:true})).toHaveCount(total);
+    }
+    for(const figure of await page.locator('.lecture-figure[data-mode="check"]').all()){
+      const boxes=figure.locator('input[type="checkbox"]');
+      await boxes.first().focus();await page.keyboard.press('Space');
+      await expect(figure.locator('.ix-status')).toContainText(`${await boxes.count()}개 중 1개`);
+    }
+    for(const slider of await page.locator('.lecture-slider').all()){
+      const range=slider.locator('input[type="range"]');
+      await expect(slider.locator('.slider-stages>li').filter({visible:true})).toHaveCount(1);
+      await range.focus();await page.keyboard.press('End');
+      await expect(slider.locator('.slider-stages>li').filter({visible:true})).toHaveText(await slider.locator('.slider-stages>li').last().textContent());
+    }
+    // 상세 요약 본문은 어떤 조작에도 그대로다.
+    expect(await page.locator('.detail-body>p').allTextContents()).toEqual(detail);
+    for(const paragraph of await page.locator('.detail-body>p').all())await expect(paragraph).toBeVisible();
+    expect(await stored()).toBe(before);
+    expect(await overflow(page)).toBeLessThanOrEqual(1);
+    for(const control of await page.locator('.ix-choice,.ix-check,.ix-range,.ix-search,a.ix-row').filter({visible:true}).all())
+      expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+    expect(errors).toEqual([]);
+  });
+
+  test(`timeline explorer searches and filters the pasted timeline: ${id}`,async({page})=>{
+    test.skip(!record.explore);
+    await page.goto(url(id));
+    const explorer=page.locator('[data-timeline-explorer]');
+    const rows=explorer.locator('.ix-timeline>li');
+    const total=await rows.count();expect(total).toBeGreaterThan(5);
+    const first=await rows.first().locator('span').last().textContent();
+    await explorer.locator('.ix-search').fill(first);
+    await expect(rows.filter({visible:true}).first()).toContainText(first);
+    await explorer.locator('.ix-search').fill('없는낱말없는낱말');
+    await expect(explorer.locator('.ix-status')).toHaveText('맞는 항목이 없습니다.');
+    await explorer.locator('.ix-search').fill('');
+    await explorer.locator('.ix-choice').nth(1).click();
+    const filtered=await rows.filter({visible:true}).count();
+    expect(filtered).toBeGreaterThan(0);expect(filtered).toBeLessThan(total);
+    await expect(rows.first().locator('a')).toHaveAttribute('href',/watch\?v=.+&t=\d+s$/);
+    // 원문과 복사 대상은 그대로다.
+    expect(await page.locator('#comment code').textContent()).toBe(record.timeline);
+  });
+}
