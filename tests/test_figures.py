@@ -1,7 +1,7 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from build_compact_lectures import core_sessions,figure_html,sessions_html
+from build_compact_lectures import core_sessions,figure_html,is_interactive,sessions_html,slider_html
 
 TIMELINE='■ 핵심 세션\n0:11 첫 <세션>\n1:02:03 둘째 세션\n\n—상세—\n■ 1. 주제\n0:11 상세 줄\n'
 WATCH='https://www.youtube.com/watch?v=abc'
@@ -28,5 +28,21 @@ class FigureTests(unittest.TestCase):
   for broken in ({'kind':'pie','title':'t','items':item},{'kind':'tree','title':'t','items':item},
                  {'kind':'pair','title':'t','items':[]},{'kind':'pair','title':'t','items':[{'l':'가','t':'나','tone':'red'}]}):
    with self.assertRaises(ValueError):figure_html(broken,1)
+
+ def test_figure_mode_is_optional_and_checked(self):
+  figure={'kind':'pair','title':'t','items':[{'l':'가','t':'나'}]}
+  self.assertNotIn('data-mode',figure_html(figure,1))
+  self.assertIn('data-mode="switch"',figure_html(dict(figure,mode='switch'),1))
+  with self.assertRaises(ValueError):figure_html(dict(figure,mode='tabs'),1)
+ def test_slider_lists_every_stage_and_rejects_gaps_in_order(self):
+  stages=[{'from':1,'l':'가','t':'<하나>'},{'from':8,'l':'나','t':'둘'}]
+  html=slider_html({'title':'기간','unit':'주','max':12,'stages':stages},1)
+  self.assertIn('&lt;하나&gt;',html);self.assertIn('data-from="8"',html);self.assertNotIn('hidden',html)
+  for broken in (stages[1:],stages[::-1],[]):
+   with self.assertRaises(ValueError):slider_html({'title':'기간','unit':'주','max':12,'stages':broken},1)
+ def test_only_lectures_that_opt_in_load_the_script(self):
+  self.assertFalse(is_interactive({'detail':[{'h':'x','p':[],'figure':{'kind':'pair'}}]}))
+  self.assertTrue(is_interactive({'explore':True,'detail':[]}))
+  self.assertTrue(is_interactive({'detail':[{'slider':{}}]}))
 
 if __name__=='__main__':unittest.main()

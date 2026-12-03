@@ -8,7 +8,7 @@ const CORE = [
   './manifest.webmanifest', './assets/icon.svg', './assets/icon-512.png', './assets/apple-touch-icon.png',
   './assets/icon.svg?v='+VERSION, './assets/apple-touch-icon.png?v='+VERSION,
   './assets/site.css', './assets/site.js', './assets/theme.js',
-  './assets/search.js?v='+VERSION, './assets/fonts/gowun-batang-bold.woff2', './search-index.json'
+  './assets/search.js?v='+VERSION, './assets/lecture-interactive.js?v='+VERSION, './assets/fonts/gowun-batang-bold.woff2', './search-index.json'
 ];
 const root = new URL(self.registration.scope);
 

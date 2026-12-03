@@ -9,7 +9,7 @@ SITE_DESCRIPTION='강의별 핵심 요약과 타임스탬프·상세 요약을 �
 SITE_URL='https://frpsy.github.io/study_hub/'
 # 화면 버전 = 공통 자산(CSS·JS·아이콘·서비스 워커) 내용의 해시. 손으로 올리지 않는다.
 # 문구·데이터만 바뀌면 값이 그대로라서 강의 HTML의 `?v=`도 바뀌지 않는다.
-ASSET_FILES=('assets/site.css','assets/site.js','assets/search.js','assets/theme.js','assets/icon.svg','assets/icon-512.png','assets/apple-touch-icon.png','assets/fonts/gowun-batang-bold.woff2','sw.js')
+ASSET_FILES=('assets/site.css','assets/site.js','assets/search.js','assets/lecture-interactive.js','assets/theme.js','assets/icon.svg','assets/icon-512.png','assets/apple-touch-icon.png','assets/fonts/gowun-batang-bold.woff2','sw.js')
 def asset_version(root=R):
     h=hashlib.sha256()
     for name in ASSET_FILES:

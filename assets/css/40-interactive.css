@@ -1,0 +1,29 @@
+/* ==========================================================================
+   도식·타임라인 상호작용 (assets/lecture-interactive.js). 스크립트가 만든 조작부만 꾸민다.
+   ========================================================================== */
+.ix-choices{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.ix-choice{min-height:var(--tap-target);min-width:var(--tap-target);margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:var(--v16-radius-full);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--font-ui-size);cursor:pointer}
+.ix-choice[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.figure-items.is-focused{grid-template-columns:minmax(0,1fr)!important;margin-left:0!important}
+.figure-items.is-focused>li{margin-left:0!important;font-size:var(--font-body-size)}
+.ix-check{display:flex;align-items:flex-start;gap:10px;min-height:var(--tap-target);cursor:pointer;text-align:start}
+.ix-check input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--accent)}
+.ix-check-body{flex:1;min-width:0}
+.ix-check-body>*{display:block;text-align:start}
+.ix-status{margin:8px 0 0;color:var(--muted);font-size:var(--font-ui-size)}
+.lecture-slider{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:var(--v16-radius-lg);background:var(--surface)}
+.slider-title{margin:0 0 8px;font-family:var(--font-display);font-weight:700}
+.slider-stages{margin:8px 0 0;padding:0;list-style:none}
+.slider-stages>li{margin:8px 0 0;padding:10px 14px;border-radius:var(--v16-radius-md);background:var(--core-bg)}
+.slider-stages strong{display:block}
+.ix-slider-label{display:block;margin:0;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.ix-range{width:100%;min-height:var(--tap-target);margin:0;accent-color:var(--accent)}
+.timeline-explorer{margin:0 0 16px}
+.ix-search{box-sizing:border-box;width:100%;min-height:var(--tap-target);margin:0 0 12px;padding:8px 16px;border:1px solid var(--line);border-radius:var(--v16-radius-full);background:var(--surface);color:var(--ink);font:inherit}
+.ix-timeline{margin:8px 0 0;padding:0;list-style:none;max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:var(--v16-radius-lg);background:var(--surface)}
+.ix-timeline>li{margin:0;border-top:1px solid var(--line)}
+.ix-timeline>li:first-child{border-top:0}
+.ix-row{display:flex;gap:12px;align-items:center;min-height:var(--tap-target);padding:6px 14px;color:var(--ink);text-decoration:none}
+.ix-row time{flex:none;min-width:4.5em;color:var(--accent);font-variant-numeric:tabular-nums;font-size:var(--font-ui-size)}
+a.ix-row:focus-visible{outline-offset:-3px}
+@media print{.ix-choices,.ix-range,.ix-slider-label,.timeline-explorer,.ix-status{display:none!important}.figure-items>li[hidden],.slider-stages>li[hidden]{display:block!important}}

@@ -18,7 +18,7 @@ const TARGETS={
   homeTodayLineAboveFold:{enforce:true,stage:'S0.5'},           // 지금도 지켜진다
   lectureFirstPointAboveFold:{enforce:true,stage:'S4'},
   // 용량 예산. 원본 글자 수가 아니라 전송 크기(gzip)와 강의 1편당 값으로 잰다. 강의가 늘거나 코드를 읽기 좋게 써도 터지지 않는다.
-  gzipBytes:{'assets/site.js':12*1024,'assets/site.css':34*1024},
+  gzipBytes:{'assets/site.js':12*1024,'assets/lecture-interactive.js':8*1024,'assets/site.css':34*1024},
   shellBytes:370*1024,                                          // 강의 수와 무관한 사전 캐시 파일(제목 글꼴 약 160KB 포함)
   perLecture:{catalog:24*1024,searchIndex:2*1024,pageAverage:44*1024},
   // 홈은 S3에서 오늘의 한 문장 타일 높이를 미리 잡아 0.0385 → 0.0011이 됐다.
@@ -105,7 +105,7 @@ test('asset and precache size budget',async()=>{
   const size=p=>fs.statSync(path.join(ROOT,p)).size;
   const sum=list=>list.reduce((total,p)=>total+size(p),0);
   const shell=['offline.html','manifest.webmanifest','assets/icon.svg','assets/icon-512.png','assets/apple-touch-icon.png',
-    'assets/site.css','assets/site.js','assets/theme.js','assets/search.js','assets/fonts/gowun-batang-bold.woff2'];
+    'assets/site.css','assets/site.js','assets/theme.js','assets/search.js','assets/lecture-interactive.js','assets/fonts/gowun-batang-bold.woff2'];
   const data={
     gzip:Object.fromEntries(Object.keys(TARGETS.gzipBytes).map(p=>[p,zlib.gzipSync(fs.readFileSync(path.join(ROOT,p)),{level:9}).length])),
     shellBytes:sum(shell),
