@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const records=require('../data/lecture_compact.json');
 const lectures=require('../lectures.json');
 const interactive=lectures.map(row=>({id:row.id,record:records[row.id]}))
-  .filter(({record})=>record.explore||record.detail.some(s=>s.slider||s.figure?.mode));
+  .filter(({record})=>record.explore||record.detail.some(s=>s.slider||s.cells||s.figure?.mode));
 const url=id=>`/lectures/${id}.html`;
 const overflow=page=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 
@@ -13,8 +13,8 @@ for(const {id,record} of interactive){
   test(`without scripts every diagram item, stage and timeline line is readable: ${id}`,async({browser})=>{
     const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:375,height:812}});
     const page=await context.newPage();await page.goto(url(id));
-    for(const item of await page.locator('.figure-items>li,.slider-stages>li').all())await expect(item).toBeVisible();
-    await expect(page.locator('.ix-choices,.ix-range,.ix-check')).toHaveCount(0);
+    for(const item of await page.locator('.figure-items>li,.slider-stages>li,.cells-states>li').all())await expect(item).toBeVisible();
+    await expect(page.locator('.ix-choices,.ix-range,.ix-check,.ix-art,.ix-cells,.ix-weeks')).toHaveCount(0);
     await expect(page.locator('[data-timeline-explorer]')).toBeHidden();
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     await context.close();
@@ -63,6 +63,43 @@ for(const {id,record} of interactive){
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     for(const control of await page.locator('.ix-choice,.ix-check,.ix-range,.ix-search,a.ix-row').filter({visible:true}).all())
       expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+    expect(errors).toEqual([]);
+  });
+
+  test(`pictures follow the choices and move only when motion is welcome: ${id}`,async({page})=>{
+    const errors=[];page.on('pageerror',error=>errors.push(error.message));
+    await page.setViewportSize({width:375,height:812});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.goto(url(id));
+    // 스크롤을 따라가는 읽기 진행 막대(기존 기능)는 빼고, 시간으로 도는 움직임만 센다.
+    const running=()=>page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.timeline===document.timeline).length);
+    for(const figure of await page.locator('.lecture-figure.has-art').all()){
+      await figure.scrollIntoViewIfNeeded();await expect(figure).toHaveClass(/is-live/);
+      await expect(figure.locator('.ix-art')).toHaveAttribute('aria-hidden','true');
+      // 그림의 원을 누르면 같은 단추를 누른 것과 같다.
+      await figure.locator('.art-node').nth(1).click();
+      await expect(figure.locator('.ix-choice').nth(2)).toHaveAttribute('aria-pressed','true');
+      await expect(figure.locator('.figure-items>li').filter({visible:true})).toHaveCount(1);
+      expect(await figure.locator('.art-flow.is-on').first().evaluate(node=>getComputedStyle(node).animationName)).toBe('ix-dash');
+    }
+    for(const cells of await page.locator('.lecture-cells').all()){
+      await cells.scrollIntoViewIfNeeded();
+      await expect(cells.locator('.ix-cells>i')).toHaveCount(48);
+      await expect(cells.locator('.is-gone')).toHaveCount(7);
+      await cells.locator('.ix-choice').nth(1).click();
+      await expect(cells.locator('.is-odd')).toHaveCount(7);
+      await expect(cells.locator('.cells-states>li').filter({visible:true})).toHaveCount(1);
+    }
+    for(const figure of await page.locator('.lecture-figure[data-mode="check"]').all()){
+      for(const box of await figure.locator('input[type="checkbox"]').all())await box.check();
+      await expect(figure.locator('.ix-status')).toContainText('모두 표시했습니다');
+    }
+    expect(await overflow(page)).toBeLessThanOrEqual(1);
+    // 움직임 줄이기에서는 아무것도 움직이지 않는다.
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.reload();
+    for(const figure of await page.locator('.lecture-figure,.lecture-slider').all()){await figure.scrollIntoViewIfNeeded();}
+    await expect.poll(running).toBe(0);
     expect(errors).toEqual([]);
   });
 
