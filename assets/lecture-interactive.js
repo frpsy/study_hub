@@ -51,7 +51,9 @@
       const label = make('label', 'ix-check');
       const box = make('input');
       box.type = 'checkbox';
-      label.append(box, ...item.childNodes);
+      const body = make('span', 'ix-check-body');
+      body.append(...item.childNodes);
+      label.append(box, body);
       item.append(label);
       return box;
     });
@@ -65,16 +67,16 @@
   });
 
   // 기간 눈금: 서버는 모든 구간을 글로 보여 주고, 여기서는 고른 시점의 구간 하나를 보여 준다.
-  document.querySelectorAll('.lecture-slider').forEach((slider, index) => {
+  document.querySelectorAll('.lecture-slider').forEach(slider => {
     const stages = [...slider.querySelectorAll('.slider-stages>li')];
     const max = Number(slider.dataset.max);
     const unit = slider.dataset.unit;
-    const id = `ix-slider-${index}`;
-    const label = make('label', 'ix-slider-label');
-    label.htmlFor = id;
+    // 눈금의 이름은 제목으로 고정하고, 고른 시점은 aria-valuetext가 읽어 준다.
+    const label = make('p', 'ix-slider-label');
+    label.setAttribute('aria-hidden', 'true');
     const range = make('input', 'ix-range');
     range.type = 'range';
-    range.id = id;
+    range.setAttribute('aria-label', slider.querySelector('.slider-title').textContent);
     range.min = '1';
     range.max = String(max);
     range.value = '1';

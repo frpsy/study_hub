@@ -24,7 +24,8 @@ for(const {id,record} of interactive){
     const errors=[];page.on('pageerror',error=>errors.push(error.message));
     await page.setViewportSize({width:375,height:812});
     await page.goto(url(id));
-    const stored=()=>page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+    // 읽던 위치(study-hub-resume)는 기존 '이어 읽기'가 저장한다. 그 밖에는 늘지 않아야 한다.
+    const stored=()=>page.evaluate(()=>JSON.stringify(Object.keys(localStorage).filter(key=>key!=='study-hub-resume').sort()));
     const before=await stored();
     const detail=await page.locator('.detail-body>p').allTextContents();
 
@@ -42,10 +43,16 @@ for(const {id,record} of interactive){
       const boxes=figure.locator('input[type="checkbox"]');
       await boxes.first().focus();await page.keyboard.press('Space');
       await expect(figure.locator('.ix-status')).toContainText(`${await boxes.count()}개 중 1개`);
+      // 제목과 설명은 체크 상자 옆 한 칸에 세로로 쌓인다(좁게 갈라지지 않는다).
+      for(const label of await figure.locator('.ix-check').all()){
+        const body=await label.locator('.ix-check-body').boundingBox();const whole=await label.boundingBox();
+        expect(body.width).toBeGreaterThanOrEqual(whole.width-34);
+      }
     }
     for(const slider of await page.locator('.lecture-slider').all()){
       const range=slider.locator('input[type="range"]');
       await expect(slider.locator('.slider-stages>li').filter({visible:true})).toHaveCount(1);
+      await expect(range).toHaveAccessibleName(await slider.locator('.slider-title').textContent());
       await range.focus();await page.keyboard.press('End');
       await expect(slider.locator('.slider-stages>li').filter({visible:true})).toHaveText(await slider.locator('.slider-stages>li').last().textContent());
     }
