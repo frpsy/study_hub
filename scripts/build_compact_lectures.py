@@ -29,6 +29,7 @@ def figure_html(figure,index):
  mode=figure.get('mode')
  if mode not in FIGURE_MODES:raise ValueError(f'detail-{index}: figure mode must be switch or check')
  mode_attr=f' data-mode="{mode}"' if mode else ''
+ if figure.get('bridge'):mode_attr+=f' data-bridge="{E(figure["bridge"],quote=True)}"'
  note=f'<span class="figure-note">{E(figure["note"])}</span>' if figure.get('note') else ''
  root=f'<div class="figure-root">{E(figure["root"])}</div>' if kind=='tree' else ''
  rows=''.join('<li'+(f' class="tone-{i["tone"]}"' if i.get('tone') else '')+f'><strong>{E(i["l"])}</strong>{E(i["t"])}</li>' for i in items)
@@ -44,8 +45,16 @@ def slider_html(slider,index):
  rows=''.join(f'<li data-from="{s["from"]}"><strong>{E(s["l"])}</strong><span>{E(s["t"])}</span></li>' for s in stages)
  return f'<div class="lecture-slider" data-max="{top}" data-unit="{E(slider["unit"],quote=True)}"><p class="slider-title">{E(slider["title"])}</p><ul class="slider-stages" role="list">{rows}</ul></div>'
 
+def cells_html(cells,index):
+ """A concept picture with states: {"title","note","states":[{"l","t","clear"}]}. Every state is visible text without JavaScript."""
+ states=cells.get('states') or []
+ if not cells.get('title') or not cells.get('note') or len(states)<2 or not all(s.get('l') and s.get('t') and isinstance(s.get('clear'),bool) for s in states):
+  raise ValueError(f'detail-{index}: cells need title, note and at least two states with l, t and clear')
+ rows=''.join(f'<li data-clear="{"true" if s["clear"] else "false"}"><strong>{E(s["l"])}</strong>{E(s["t"])}</li>' for s in states)
+ return f'<figure class="lecture-figure lecture-cells"><figcaption><span class="figure-title">{E(cells["title"])}</span><span class="figure-note">{E(cells["note"])}</span></figcaption><ul class="cells-states" role="list">{rows}</ul></figure>'
+
 def is_interactive(record):
- return bool(record.get('explore')) or any('slider' in s or (s.get('figure') or {}).get('mode') for s in record.get('detail',[]))
+ return bool(record.get('explore')) or any('slider' in s or 'cells' in s or (s.get('figure') or {}).get('mode') for s in record.get('detail',[]))
 
 def core_sessions(timeline):
  """(time, title) rows under '■ 핵심 세션' in the pasted timeline, up to the next marker."""
@@ -75,7 +84,7 @@ def detail_section_html(section,index):
   or sum(p.count(highlight) for p in paragraphs if isinstance(p,str))!=1
  ):
   raise ValueError(f'detail-{index}: highlight must match exactly once in a paragraph')
- return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)+(figure_html(section['figure'],index) if section.get('figure') else '')+(slider_html(section['slider'],index) if section.get('slider') else '')
+ return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)+(figure_html(section['figure'],index) if section.get('figure') else '')+(cells_html(section['cells'],index) if section.get('cells') else '')+(slider_html(section['slider'],index) if section.get('slider') else '')
 
 def editor_html(groups):
  """Limits, supplements and evidence checks live only here, inside the closed sources-and-notes fold at the page end."""

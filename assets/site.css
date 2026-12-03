@@ -1607,4 +1607,51 @@ html.header-hidden .dock.is-visible{opacity:0;pointer-events:none;transform:tran
 .ix-row{display:flex;gap:12px;align-items:center;min-height:var(--tap-target);padding:6px 14px;color:var(--ink);text-decoration:none}
 .ix-row time{flex:none;min-width:4.5em;color:var(--accent);font-variant-numeric:tabular-nums;font-size:var(--font-ui-size)}
 a.ix-row:focus-visible{outline-offset:-3px}
-@media print{.ix-choices,.ix-range,.ix-slider-label,.timeline-explorer,.ix-status{display:none!important}.figure-items>li[hidden],.slider-stages>li[hidden]{display:block!important}}
+/* 흐르는 그림 */
+.ix-art{display:block;width:100%;max-width:440px;height:auto;margin:0 auto 14px;overflow:visible}
+.ix-art text{fill:var(--ink);text-anchor:middle;font-size:16px}
+.ix-art .art-name{font-size:17px;font-weight:700}
+.ix-art .art-bridge{fill:var(--muted);font-size:14px}
+.art-node{cursor:pointer}
+.art-body{transform-box:fill-box;transform-origin:center;transition:transform var(--dur-2)}
+.art-node.is-on .art-body{transform:scale(1.08)}
+.art-node circle{stroke-width:3;fill:var(--core-bg);stroke:var(--accent)}
+.art-node.tone-calm circle{fill:var(--calm-bg);stroke:var(--calm)}
+.art-node.tone-lift circle{fill:var(--lift-bg);stroke:var(--lift)}
+.art-flow{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-dasharray:7 9;opacity:.25;transition:opacity var(--dur-2)}
+.art-flow.tone-calm{stroke:var(--calm)}.art-flow.tone-lift{stroke:var(--lift)}
+.art-flow.is-on{opacity:1}
+.art-head{fill:var(--accent)}.art-head.tone-calm{fill:var(--calm)}.art-head.tone-lift{fill:var(--lift)}
+.art-root rect{fill:var(--ink)}
+.ix-art .art-root text{fill:var(--paper);font-weight:700}
+.has-art .figure-root{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.has-art.figure-tree .figure-items{margin-top:0;padding-top:0;border-top:0}
+/* 면역 점 */
+.cells-states{margin:12px 0 0;padding:0;list-style:none}
+.cells-states>li{margin:8px 0 0;padding:12px 14px;border-radius:var(--v16-radius-md);background:var(--calm-bg);font-size:var(--font-ui-size);line-height:1.7}
+.cells-states>li[data-clear="false"]{background:var(--lift-bg)}
+.cells-states strong{display:block;font-size:var(--font-body-size)}
+.ix-cells{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;max-width:420px;margin:0 auto}
+.ix-cells i{aspect-ratio:1;border:1.5px solid var(--calm);border-radius:50%;background:var(--calm-bg);transition:background-color var(--dur-3),border-color var(--dur-3)}
+.ix-cells i.is-odd{border-color:var(--lift);background:var(--lift)}
+.ix-cells i.is-gone{border:1.5px dashed var(--muted);background:transparent}
+/* 주 눈금 */
+.ix-weeks{display:flex;gap:4px;margin:0 0 4px}
+.ix-weeks i{flex:1;height:22px;border-radius:5px;background:var(--line);transition:background-color var(--dur-2)}
+.ix-weeks i.is-on{background:var(--accent)}
+/* 점검 진행 */
+.lecture-figure[data-mode="check"]{position:relative}
+.ix-progress{display:block;width:100%;height:10px;margin-top:6px;accent-color:var(--calm)}
+.is-complete .ix-status{color:var(--calm);font-weight:700}
+.ix-burst{position:absolute;inset-inline-start:50%;bottom:40px;pointer-events:none}
+.ix-burst i{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.ix-burst i:nth-child(3n){background:var(--calm)}.ix-burst i:nth-child(3n+1){background:var(--lift)}
+/* 계속 움직이는 것은 화면에 보이는 동안만, 움직임 줄이기에서는 멈춘다. */
+@media (prefers-reduced-motion:no-preference){
+.is-live .art-flow.is-on{animation:ix-dash 1.1s linear infinite}
+.is-live .art-root{animation:ix-breathe 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.is-live .ix-cells i.is-odd{animation:ix-breathe 1.6s ease-in-out infinite}
+}
+@keyframes ix-dash{to{stroke-dashoffset:-32}}
+@keyframes ix-breathe{50%{transform:scale(1.08)}}
+@media print{.ix-art,.ix-cells,.ix-weeks,.ix-progress,.ix-burst,.ix-choices,.ix-range,.ix-slider-label,.timeline-explorer,.ix-status{display:none!important}.figure-items>li[hidden],.slider-stages>li[hidden],.cells-states>li[hidden]{display:block!important}.has-art .figure-root{position:static;width:max-content;height:auto;clip-path:none}}

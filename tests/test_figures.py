@@ -1,7 +1,7 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from build_compact_lectures import core_sessions,figure_html,is_interactive,sessions_html,slider_html
+from build_compact_lectures import cells_html,core_sessions,figure_html,is_interactive,sessions_html,slider_html
 
 TIMELINE='■ 핵심 세션\n0:11 첫 <세션>\n1:02:03 둘째 세션\n\n—상세—\n■ 1. 주제\n0:11 상세 줄\n'
 WATCH='https://www.youtube.com/watch?v=abc'
@@ -34,6 +34,12 @@ class FigureTests(unittest.TestCase):
   self.assertNotIn('data-mode',figure_html(figure,1))
   self.assertIn('data-mode="switch"',figure_html(dict(figure,mode='switch'),1))
   with self.assertRaises(ValueError):figure_html(dict(figure,mode='tabs'),1)
+ def test_cells_show_every_state_as_text(self):
+  states=[{'l':'강할 때','t':'없앤다.','clear':True},{'l':'약할 때','t':'남는다.','clear':False}]
+  html=cells_html({'title':'면역','note':'개념 그림이다.','states':states},2)
+  self.assertIn('없앤다.',html);self.assertIn('남는다.',html);self.assertTrue(is_interactive({'detail':[{'cells':{}}]}))
+  with self.assertRaises(ValueError):cells_html({'title':'면역','note':'','states':states},2)
+
  def test_slider_lists_every_stage_and_rejects_gaps_in_order(self):
   stages=[{'from':1,'l':'가','t':'<하나>'},{'from':8,'l':'나','t':'둘'}]
   html=slider_html({'title':'기간','unit':'주','max':12,'stages':stages},1)
