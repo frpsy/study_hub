@@ -1,0 +1,46 @@
+/* ==========================================================================
+   v17 · 새 옷 (docs/design-system.md 0절). 차가운 연회색 바탕, 흰 카드, 남보라 강조,
+   고운바탕 제목, 강의 도식. 색 토큰 값은 맨 위 :root가 원본이다.
+   ========================================================================== */
+@font-face{font-family:"Seojae Batang";src:url("fonts/gowun-batang-bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:optional}
+:root{--font-display:"Seojae Batang","AppleMyungjo","Nanum Myeongjo",Batang,serif;--calm:#0b7a7d;--calm-bg:#e0f2f1;--lift:#9a5308;--lift-bg:#fdefdc;--core-bg:#e9eafc}
+:root[data-theme="dark"]{--calm:#4fc7c4;--calm-bg:#12343a;--lift:#f0ad52;--lift-bg:#3a2b17;--core-bg:#242a52}
+.home-title,.summary-head h1,.lecture-section>h2,.lecture-section h3,.lecture-card h2,.site-header .brand-name,.figure-title{font-family:var(--font-display);font-weight:700;letter-spacing:-.01em}
+.summary-head h1{letter-spacing:-.02em;line-height:1.3}
+/* 목차 알약: 지금 위치는 먹색으로 채운다 */
+.reading-nav a{border-radius:var(--v16-radius-full)}
+.compact-lecture .reading-nav a[aria-current="location"]{background:var(--ink);color:var(--paper)}
+.compact-lecture .reading-nav a[aria-current="location"]::after,.compact-lecture .reading-nav a[aria-current="location"]::before{display:none}
+/* 핵심 요약 카드 */
+.compact-lecture .intro-points{background:var(--surface);border:1px solid var(--line);border-radius:var(--v16-radius-lg);padding:var(--space-4) var(--space-5)}
+.compact-lecture .intro-points h3{margin-top:0}
+/* 핵심 세션: 누르면 영상의 그 시점 */
+.session-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.session-list li{margin:0}
+.session-list a,.session-list .session-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:var(--tap-target);padding:10px 16px;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:var(--v16-radius-md);color:var(--ink);text-decoration:none}
+.session-list time{flex:none;color:var(--accent);font-variant-numeric:tabular-nums;font-size:var(--font-ui-size)}
+@media(hover:hover) and (pointer:fine){.session-list a:hover{border-color:var(--accent);background:var(--core-bg)}}
+/* 도식: 모두 펼쳐 보인다. 숨기거나 접지 않는다 */
+.lecture-figure{margin:var(--space-5) 0;padding:var(--space-4);background:var(--surface);border:1px solid var(--line);border-radius:var(--v16-radius-lg);min-width:0}
+.lecture-figure figcaption{margin:0 0 var(--space-3)}
+.figure-title{display:block;font-size:17px;color:var(--ink)}
+.figure-note{display:block;margin-top:2px;color:var(--muted);font-size:var(--font-ui-size)}
+.figure-items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.figure-items>li{margin:0;padding:12px 14px;border-radius:var(--v16-radius-md);background:var(--paper);border:1px solid var(--line);min-width:0;overflow-wrap:anywhere;font-size:var(--font-ui-size);line-height:1.7}
+.figure-items strong{display:block;font-size:var(--font-body-size)}
+.figure-items>li.tone-calm{background:var(--calm-bg);border-color:var(--calm)}
+.figure-items>li.tone-lift{background:var(--lift-bg);border-color:var(--lift)}
+.figure-items>li.tone-core{background:var(--core-bg);border-color:var(--accent)}
+.figure-pair .figure-items,.figure-grid .figure-items{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.figure-grid .figure-items{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.figure-link{margin:10px 0 0;text-align:center;color:var(--muted);font-size:13px}
+.figure-link::before{content:"⇄ ";color:var(--accent)}
+.figure-tree .figure-root{width:max-content;max-width:100%;margin:0 auto;padding:6px 22px;border-radius:var(--v16-radius-full);background:var(--ink);color:var(--paper);font-weight:700}
+.figure-tree .figure-root::after{content:"";display:block}
+.figure-tree .figure-items{margin-top:16px;padding-top:16px;border-top:2px solid var(--line);grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.figure-ladder .figure-items>li:nth-child(2){margin-inline-start:4%}
+.figure-ladder .figure-items>li:nth-child(3){margin-inline-start:8%}
+.figure-ladder .figure-items>li:nth-child(4){margin-inline-start:12%}
+.figure-flow .figure-items{gap:0;border-inline-start:2px solid var(--line);margin-inline-start:6px}
+.figure-flow .figure-items>li{position:relative;margin:0 0 8px 16px}
+.figure-flow .figure-items>li::before{content:"";position:absolute;inset-inline-start:-23px;top:20px;width:8px;height:8px;border-radius:50%;background:var(--surface);border:2px solid var(--accent)}

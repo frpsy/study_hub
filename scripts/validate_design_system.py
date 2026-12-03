@@ -1,92 +1,96 @@
-"""디자인 토큰 및 댓글 복사 동작의 공통 계약을 검사한다."""
+"""디자인 계약: 값이 아니라 약속을 검사한다.
+
+색과 크기는 자유롭게 바꿀 수 있다. 다만 (1) 화면이 의존하는 토큰이 있어야 하고
+(2) 라이트·다크 모두 글자와 바탕의 대비가 읽을 수 있어야 하며 (3) 동작 줄이기를 따라야 한다.
+복사 같은 동작은 tests/test_copy_ui.cjs와 브라우저 검사가 실제로 실행해 확인한다.
+"""
 from pathlib import Path
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-TOKENS = {
-    "--paper": "#f2f4f9",
-    "--surface": "#ffffff",
-    "--ink": "#171c31",
-    "--muted": "#566079",
-    "--line": "#dbe0ec",
-    "--accent": "#4650c4",
-    "--tint": "#e3e5fb",
-    "--on-accent-container": "#1c2263",
-    "--feature-surface": "#eceefc",
-    "--selection-bg": "#e3e5fb",
-    "--hover-glow": "rgba(70,80,196,.2)",
-    "--radius": "6px",
-    "--radius-card": "var(--radius)",
-    "--radius-control": "4px",
-    "--font-body-size": "16px",
-    "--font-ui-size": "14px",
-    "--line-height-body": "1.8",
-    "--space-1": "4px", "--space-2": "8px", "--space-3": "12px",
-    "--space-4": "16px", "--space-5": "20px", "--space-6": "24px",
-    "--space-8": "32px", "--space-12": "48px",
-    "--site-max-width": "800px",
-    "--tap-target": "44px",
-    "--button-pad-y": "9px", "--button-pad-x": "15px",
-    "--brand-ink": "#0f0f10",
-    "--brand-soft": "rgba(15,15,16,.035)",
-    "--brand-outline": "rgba(15,15,16,.14)",
-    "--reading-measure": "760px",
-    "--card-shadow": "none",
-}
-# v16 개편 층의 토큰(docs/design-overhaul-plan-2026-11-26.md). 값이 아니라 존재를 검사한다.
-V16_TOKENS = (
-    "--v16-radius-sm", "--v16-radius-md", "--v16-radius-lg", "--v16-radius-xl", "--v16-radius-full",
-    "--type-display", "--type-home-title", "--type-section", "--type-lead", "--type-card-title",
-    "--ease-standard", "--ease-emphasized", "--ease-spring", "--dur-1", "--dur-2", "--dur-3",
-    "--surface-1", "--surface-2", "--surface-3", "--glass-bg", "--glass-edge", "--glass-filter",
-    "--home-max-width",
+REQUIRED_TOKENS = (
+    "--paper", "--surface", "--ink", "--muted", "--line", "--accent", "--on-accent", "--tint",
+    "--on-accent-container", "--feature-surface", "--font-body-size", "--font-ui-size", "--line-height-body",
+    "--radius-card", "--radius-control", "--space-1", "--space-4", "--space-12",
+    "--site-max-width", "--home-max-width", "--tap-target",
+    "--type-display", "--type-section", "--type-lead", "--dur-1", "--dur-2", "--dur-3",
 )
-CSS_CONTRACT = (
-    "font:var(--font-body-size)/var(--line-height-body)",
-    "width:min(var(--site-max-width),",
-    "border-radius:var(--radius-control);padding:var(--button-pad-y) var(--button-pad-x)",
-    "min-height:var(--tap-target)",
-    ".lecture-section pre{",
-    "white-space:pre-wrap;overflow-wrap:anywhere",
-    "@media(max-width:780px)",
+# (글자, 바탕, 최소 대비). WCAG 2.x 본문 기준 4.5:1.
+CONTRAST_PAIRS = (
+    ("--ink", "--paper", 4.5), ("--ink", "--surface", 4.5), ("--ink", "--feature-surface", 4.5),
+    ("--muted", "--paper", 4.5), ("--muted", "--surface", 4.5),
+    ("--accent", "--paper", 4.5), ("--accent", "--surface", 4.5),
+    ("--on-accent", "--accent", 4.5), ("--on-accent-container", "--tint", 4.5),
 )
-JS_CONTRACT = (
-    "document.querySelectorAll('[data-copy-target]')",
-    "navigator.clipboard.writeText(source.textContent)",
-    "button.textContent='복사 완료 ✓'",
-    "status.textContent='복사됨'",
-    "status.textContent='선택한 내용을 직접 복사해 주세요.'",
-    "setTimeout(()=>{button.textContent=originalLabel;if(status)status.textContent=''},2200)",
-)
+THEMES = {"light": r":root", "dark": r':root\[data-theme="dark"\]'}
+
+
+def tokens(css, theme):
+    """테마에 실제로 적용되는 토큰: 뒤에 쓴 선언이 이긴다. 다크는 라이트 위에 덮는다."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"@(media|supports)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", css)
+    names = ["light"] if theme == "light" else ["light", "dark"]
+    values = {}
+    for name in names:
+        for block in re.findall(r"(?:^|(?<=[}\s]))" + THEMES[name] + r"\s*\{([^{}]*)\}", css):
+            values.update((k, v.strip()) for k, v in re.findall(r"(--[a-z\d-]+)\s*:\s*([^;]+)", block))
+    return values
+
+
+def rgb(value, values, depth=0):
+    value = value.strip()
+    ref = re.fullmatch(r"var\((--[a-z\d-]+)\)", value)
+    if ref and depth < 8:
+        return rgb(values.get(ref.group(1), ""), values, depth + 1)
+    short = re.fullmatch(r"#([0-9a-fA-F]{3})", value)
+    if short:
+        value = "#" + "".join(c * 2 for c in short.group(1))
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
+    return None
+
+
+def contrast(a, b):
+    def luminance(color):
+        channel = [c / 255 for c in color]
+        channel = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channel]
+        return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2]
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
 
 
 def contract_errors(root=ROOT):
     issues = []
     css = (root / "assets/site.css").read_text(encoding="utf-8")
-    js = (root / "assets/site.js").read_text(encoding="utf-8")
-    match = re.search(r":root\s*\{([^}]*)\}", css)
-    variables = dict(re.findall(r"(--[a-z\d-]+)\s*:\s*([^;]+)", match.group(1))) if match else {}
-    for name, value in TOKENS.items():
-        if variables.get(name, "").strip() != value:
-            issues.append(f"design token changed or missing: {name}")
-    for name in V16_TOKENS:
-        if not re.search(re.escape(name) + r"\s*:", css):
-            issues.append(f"v16 token missing: {name}")
-    if "prefers-reduced-motion:reduce){:root{--dur-1:0s" not in css:
-        issues.append("v16 motion tokens must collapse under reduced motion")
-    for snippet in CSS_CONTRACT:
-        if snippet not in css:
-            issues.append(f"shared CSS contract missing: {snippet}")
-    for snippet in JS_CONTRACT:
-        if snippet not in js:
-            issues.append(f"copy behavior contract missing: {snippet}")
-    if "복사했다." in js:
-        issues.append("legacy copy feedback reintroduced")
+    for theme in THEMES:
+        values = tokens(css, theme)
+        issues += [f"{theme}: token missing: {n}" for n in REQUIRED_TOKENS if n not in values]
+        for text, back, minimum in CONTRAST_PAIRS:
+            fg, bg = rgb(values.get(text, ""), values), rgb(values.get(back, ""), values)
+            if not fg or not bg:
+                issues.append(f"{theme}: {text} / {back} must resolve to hex colors")
+            elif contrast(fg, bg) < minimum:
+                issues.append(f"{theme}: {text} on {back} contrast {contrast(fg, bg):.2f} < {minimum}")
+    if not re.search(r"prefers-reduced-motion:reduce\)\{:root\{[^}]*--dur-1:0s;?[^}]*--dur-2:0s;?[^}]*--dur-3:0s", css):
+        issues.append("motion tokens must collapse under reduced motion")
+    tap = re.fullmatch(r"(\d+)px", tokens(css, "light").get("--tap-target", ""))
+    if not tap or int(tap.group(1)) < 44:
+        issues.append("--tap-target must be at least 44px")
+    issues += [f"undefined token used without fallback: {n}" for n in undefined_tokens(root, css)]
     return issues
+
+
+def undefined_tokens(root, css):
+    """폴백 없이 var()로 읽는데 CSS에도 스크립트에도 선언이 없는 토큰."""
+    plain = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    defined = set(re.findall(r"(--[a-zA-Z\d-]+)\s*:", plain))
+    for script in (root / "assets").glob("*.js"):
+        defined |= set(re.findall(r"setProperty\(\s*['\"](--[a-zA-Z\d-]+)", script.read_text(encoding="utf-8")))
+    return sorted(set(re.findall(r"var\(\s*(--[a-zA-Z\d-]+)\s*\)", plain)) - defined)
 
 
 if __name__ == "__main__":
     errors = contract_errors()
-    print("\n".join(errors) if errors else "PASS: shared design tokens and copy feedback contract")
+    print("\n".join(errors) if errors else "PASS: design tokens, contrast and reduced motion")
     sys.exit(bool(errors))
