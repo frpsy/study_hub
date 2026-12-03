@@ -1,0 +1,43 @@
+{
+  "content_id": "mind-muscle-health-20240403",
+  "source_title": "몸과 마음의 건강과 성취역량 향상 비법",
+  "creator": "김주환",
+  "published_date": "2024-04-03",
+  "published_date_note": "yt-dlp upload_date 20240403. 강연 중 \"오늘이 2월 17일\" 발언이 있어 실제 강연일은 다를 수 있다.",
+  "caption_type": "Korean auto-generated",
+  "caption_first": "00:00:00",
+  "caption_last": "00:54:34",
+  "source_video_id": "5EeXPbRZe0s",
+  "source_url": "https://www.youtube.com/watch?v=5EeXPbRZe0s",
+  "source_url_verified": true,
+  "video_duration": "00:54:33",
+  "description_file": "transcripts/5EeXPbRZe0s.description.txt",
+  "checks": {
+    "subtitle": "자막 전 구간을 읽었다. 원본은 가공하지 않고 보관한다.",
+    "timeline": "모든 시각이 자막 줄의 시각과 일치하는지 대조했다.",
+    "public_site": "pending until merge and deploy",
+    "ai_collaboration": "Gemini(agy) 초안 1회, Codex 사실 대조 1회. Codex 지적 6건을 자막 줄과 대조해 6건 모두 반영했다(호르몬·장기 작용, 에고와 남을 위한 삶, 심리면역학 표현, 퀸틸리아누스 귀속, 100세 전망의 확정 표현, 미움과 싸움의 시점). 재검수는 돌리지 않았다.",
+    "sentence_review": "Claude가 평서문 문체와 문장 길이를 점검했다."
+  },
+  "unverified": [
+    "건강·면역·뇌 구조 설명의 원문 논문",
+    "퀸틸리아누스와 교육사 설명"
+  ],
+  "intro_check": {
+    "date": "2026-12-03",
+    "basis": "transcripts/5EeXPbRZe0s.ko.txt 대조",
+    "items": [
+      {
+        "field": "intro[0]",
+        "t": "26:49 / 4:15 / 27:33 / 50:53",
+        "note": "네 주장 모두 해당 구간 발언에 근거한다."
+      },
+      {
+        "field": "intro[1].items[0]",
+        "t": "52:47",
+        "lines": "52:47~53:09",
+        "note": "잠들기 직전에 용서와 감사를 직접 권했다."
+      }
+    ]
+  }
+}

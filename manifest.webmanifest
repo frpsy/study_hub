@@ -11,8 +11,8 @@
     "standalone"
   ],
   "orientation": "any",
-  "background_color": "#f5f5f6",
-  "theme_color": "#ffffff",
+  "background_color": "#f2f4f9",
+  "theme_color": "#f2f4f9",
   "icons": [
     {
       "src": "./assets/apple-touch-icon.png",

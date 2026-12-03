@@ -17,6 +17,40 @@ def block_html(t, highlight=None):
   return f'<figure class="detail-figure"><img src="../{E(g["src"],quote=True)}" width="{int(g["width"])}" height="{int(g["height"])}" alt="{E(g["alt"],quote=True)}" loading="lazy" decoding="async">{cap}</figure>'
  return '<ul class="detail-points" role="list">'+''.join(point_html(i) for i in t['list'])+'</ul>'
 
+FIGURE_KINDS=('pair','tree','ladder','flow','grid')
+TONES=('calm','lift','core')
+def figure_html(figure,index):
+ """A figure is a static, fully visible diagram: {"kind","title","items":[{"l","t","tone"?}],"note"?,"root"?,"link"?}."""
+ kind=figure.get('kind');items=figure.get('items')
+ if kind not in FIGURE_KINDS or not figure.get('title') or not items or not all(i.get('l') and i.get('t') and i.get('tone') in (None,)+TONES for i in items):
+  raise ValueError(f'detail-{index}: figure needs a known kind, a title and items with l and t')
+ if kind=='tree' and not figure.get('root'):raise ValueError(f'detail-{index}: tree figure needs a root')
+ note=f'<span class="figure-note">{E(figure["note"])}</span>' if figure.get('note') else ''
+ root=f'<div class="figure-root">{E(figure["root"])}</div>' if kind=='tree' else ''
+ rows=''.join('<li'+(f' class="tone-{i["tone"]}"' if i.get('tone') else '')+f'><strong>{E(i["l"])}</strong>{E(i["t"])}</li>' for i in items)
+ link=f'<p class="figure-link">{E(figure["link"])}</p>' if figure.get('link') else ''
+ return f'<figure class="lecture-figure figure-{kind}"><figcaption><span class="figure-title">{E(figure["title"])}</span>{note}</figcaption>{root}<ul class="figure-items" role="list">{rows}</ul>{link}</figure>'
+
+def core_sessions(timeline):
+ """(time, title) rows under '■ 핵심 세션' in the pasted timeline, up to the next marker."""
+ rows=[];inside=False
+ for line in timeline.splitlines():
+  if line.startswith(('■','—')):
+   inside=line.strip()=='■ 핵심 세션';continue
+  match=re.match(r'^(\d{1,2}(?::\d{2}){1,2})\s+(.+)$',line.strip())
+  if inside and match:rows.append(match.groups())
+ return rows
+def sessions_html(timeline,youtube_url):
+ rows=core_sessions(timeline)
+ if not rows:return ''
+ watch=youtube_url if youtube_url and 'watch?v=' in youtube_url else None
+ def row(time,title):
+  seconds=0
+  for part in time.split(':'):seconds=seconds*60+int(part)
+  inner=f'<span>{E(title)}</span><time>{time}</time>'
+  return f'<li><a href="{E(watch,quote=True)}&amp;t={seconds}s" target="_blank" rel="noopener">{inner}</a></li>' if watch else f'<li><span class="session-row">{inner}</span></li>'
+ return '<section id="lecture-sessions" class="lecture-section"><h2>핵심 세션</h2><ul class="session-list" role="list">'+''.join(row(*r) for r in rows)+'</ul></section>'
+
 def detail_section_html(section,index):
  highlight=section.get('highlight')
  paragraphs=section['p']
@@ -25,7 +59,7 @@ def detail_section_html(section,index):
   or sum(p.count(highlight) for p in paragraphs if isinstance(p,str))!=1
  ):
   raise ValueError(f'detail-{index}: highlight must match exactly once in a paragraph')
- return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)
+ return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)+(figure_html(section['figure'],index) if section.get('figure') else '')
 
 def editor_html(groups):
  """Limits, supplements and evidence checks live only here, inside the closed sources-and-notes fold at the page end."""
@@ -91,7 +125,7 @@ def render(row,record,mini,prev=None,nxt=None):
  sources=''.join(f'<li><a href="{E(s["url"],quote=True)}" target="_blank" rel="noopener">{E(s["label"])}</a></li>' for s in record['sources'])
  sections=[('lecture-overview','핵심 요약')]+([('lecture-detail','상세 요약')] if detailed else [])+[('lecture-comment','타임스탬프')]+[('lecture-sources','출처')]
  section_nav='<nav class="reading-nav" aria-label="이 강의 목차">'+''.join(f'<a href="#{target}">{label}</a>' for target,label in sections)+'</nav>'
- overview_html=intro_html(record)
+ overview_html=intro_html(record)+sessions_html(record['timeline'],youtube_url)
  body=f'''<div class="site-shell"><nav class="breadcrumb" aria-label="현재 위치"><a href="../index.html">강의 목록</a><span aria-hidden="true">/</span><span>{title}</span></nav><main id="main" class="compact-lecture" data-layout="compact" data-video-id="{E(vid,quote=True)}"><header class="summary-head"><h1>{title}</h1><div class="detail-meta-row"><p class="meta"><span class="reading-estimate" title="공백 제외 분당 500자를 기준으로 계산한 예상 시간">예상 읽기 시간 {reading_minutes(record)}분</span> · {date_info}원본 {E(row['duration'])} · {E(row.get("creator","출처 미기재"))} · {source_info}</p><button type="button" class="detail-read" data-library-toggle="read" aria-pressed="false" hidden><span class="read-mark" aria-hidden="true"></span><span data-read-label>읽음 표시</span></button></div><div class="actions">{action}</div></header>{old}{overview_html}{second}<details class="source-disclosure" id="lecture-sources"><summary>출처와 편집자 주</summary><div class="notes-block"><h3>원본과 참고 자료</h3><ul>{sources}</ul></div>{editor}</details>{pager(prev,nxt)}</main></div>'''
  body=body.replace('<div class="actions">'+action+'</div>','')
  img=row.get('image')

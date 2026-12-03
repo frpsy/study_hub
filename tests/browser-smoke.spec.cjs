@@ -212,7 +212,7 @@ test('catalog restores a shared search and returns to it after reading',async({p
   await page.locator('[data-filter-for="topic"][data-value="마음근력"]').click();
   expect(new URL(page.url()).searchParams.get('topic')).toBe('마음근력');
   await page.reload();
-  await expect(page.locator('#count')).toHaveText('6개 강의');
+  await expect(page.locator('#count')).toHaveText(studyLectures.filter(lecture=>lecture.topic==='마음근력').length+'개 강의');
   await expect(page.locator('[data-filter-for="topic"][data-value="마음근력"]')).toHaveAttribute('aria-pressed','true');
   await page.locator('#search').fill('수용');  // 주제와 검색어는 함께 걸린다.
   await expect(page.locator('[data-video-id="ZCty0wvogDo"]')).toBeVisible();
@@ -225,7 +225,8 @@ test('a lecture card opens a page with the intro, detail summary and timestamps'
   await page.goto('/index.html');
   await page.locator('#lecture-list [data-video-id="affirmation-20261101"]').click();
   await expect(page).toHaveURL(/\/lectures\/affirmation-20261101\.html$/);
-  await expect(page.locator('main .lecture-section')).toHaveCount(3);
+  await expect(page.locator('main .lecture-section')).toHaveCount(4);
+  await expect(page.locator('#lecture-sessions>h2')).toHaveText('핵심 세션');
   await expect(page.locator('#lecture-overview>h2')).toHaveText('핵심 요약');
   await expect(page.locator('#lecture-detail>h2')).toHaveText('상세 요약');
   await expect(page.locator('#lecture-overview .intro-points li')).toHaveCount(3);
