@@ -1,0 +1,32 @@
+import sys,unittest
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+from build_compact_lectures import core_sessions,figure_html,sessions_html
+
+TIMELINE='■ 핵심 세션\n0:11 첫 <세션>\n1:02:03 둘째 세션\n\n—상세—\n■ 1. 주제\n0:11 상세 줄\n'
+WATCH='https://www.youtube.com/watch?v=abc'
+
+class FigureTests(unittest.TestCase):
+ def test_core_sessions_stop_at_the_next_marker(self):
+  self.assertEqual(core_sessions(TIMELINE),[('0:11','첫 <세션>'),('1:02:03','둘째 세션')])
+ def test_sessions_link_to_the_moment_and_escape_titles(self):
+  html=sessions_html(TIMELINE,WATCH)
+  self.assertIn('watch?v=abc&amp;t=11s',html)
+  self.assertIn('watch?v=abc&amp;t=3723s',html)
+  self.assertIn('첫 &lt;세션&gt;',html)
+ def test_sessions_without_a_watch_url_are_plain_rows(self):
+  self.assertNotIn('<a ',sessions_html(TIMELINE,None))
+  self.assertEqual(sessions_html('',WATCH),'')
+ def test_figure_shows_every_item_and_escapes_text(self):
+  html=figure_html({'kind':'tree','title':'제목','root':'뿌리','items':[{'l':'가','t':'<b>','tone':'calm'},{'l':'나','t':'둘'}]},1)
+  self.assertIn('figure-tree',html)
+  self.assertIn('class="tone-calm"',html)
+  self.assertIn('&lt;b&gt;',html)
+  self.assertNotIn('hidden',html)
+ def test_figure_rejects_broken_data(self):
+  item=[{'l':'가','t':'나'}]
+  for broken in ({'kind':'pie','title':'t','items':item},{'kind':'tree','title':'t','items':item},
+                 {'kind':'pair','title':'t','items':[]},{'kind':'pair','title':'t','items':[{'l':'가','t':'나','tone':'red'}]}):
+   with self.assertRaises(ValueError):figure_html(broken,1)
+
+if __name__=='__main__':unittest.main()

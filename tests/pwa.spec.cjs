@@ -129,7 +129,7 @@ test('all lecture pages share the header panel and restore all appearance settin
     await expect(root).toHaveAttribute('data-text-size','lg');
     await expect(page.locator('.site-footer button')).toHaveCount(0);
     const readingSurfaces=await page.evaluate(()=>{
-      const expected=['rgb(27, 30, 33)','rgb(29, 32, 35)'];
+      const expected=['rgb(24, 29, 49)'];
       return [...document.querySelectorAll('.practice-list>li,.detail-body blockquote,.timeline-preview')]
         .filter(el=>el.getClientRects().length>0)
         .every(el=>expected.includes(getComputedStyle(el).backgroundColor));

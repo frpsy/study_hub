@@ -11,7 +11,7 @@ class DetailSync(unittest.TestCase):
     def test_all_published_detail_labels_match_source_exactly(self):
         issues, lecture_count, section_count = validate()
         self.assertEqual(issues, [])
-        self.assertEqual(lecture_count, 22)
+        self.assertEqual(lecture_count, 23)
         self.assertGreater(section_count, lecture_count)
 
     def test_nested_text_entities_and_repeated_links_are_preserved(self):
