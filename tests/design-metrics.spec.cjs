@@ -84,14 +84,15 @@ for(const {name,url} of PAGES){
     const cdp=await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
     await page.addInitScript(()=>{
-      window.__cls=0;
-      new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.__cls+=e.value;})
+      window.__cls=0;window.__moved=[];
+      new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput){window.__cls+=e.value;
+        for(const s of e.sources)window.__moved.push(`${s.node?.className||s.node?.nodeName} y${Math.round(s.previousRect.y)} h${Math.round(s.previousRect.height)} → y${Math.round(s.currentRect.y)} h${Math.round(s.currentRect.height)}`);}})
         .observe({type:'layout-shift',buffered:true});
     });
     await page.goto(url,{waitUntil:'load'});
     await page.waitForTimeout(3000);
     const value=Number((await page.evaluate(()=>window.__cls)).toFixed(4));
-    record(`layout-shift-${name}`,{cls:value});
+    record(`layout-shift-${name}`,{cls:value,moved:await page.evaluate(()=>window.__moved.slice(0,8)),today:await page.evaluate(()=>document.querySelector('.today-key')?.textContent??null)});
     expect(value,name).toBeLessThan(TARGETS.layoutShift[name==='home'?'homeMax':'max']);
     await context.close();
   });
