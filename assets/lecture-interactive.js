@@ -255,7 +255,9 @@
     const start = make('button', 'ix-start', '함께 따라 하기');
     start.type = 'button';
     const top = make('div', 'ix-guide-top');
-    top.append(field, start);
+    // 스스로에게 건넬 말이 없는 안내에는 이름 칸을 두지 않는다.
+    if (says.length) top.append(field);
+    top.append(start);
     const stage = make('div', 'ix-stage');
     stage.hidden = true;
     const orb = make('div', 'ix-orb');
@@ -280,7 +282,7 @@
     }
     const status = make('p', 'ix-status');
     status.setAttribute('role', 'status');
-    const idle = `${items.length}단계 · 이름과 진행은 저장하지 않습니다.`;
+    const idle = `${items.length}단계 · ${says.length ? '이름과 ' : ''}진행은 저장하지 않습니다.`;
     status.textContent = idle;
     list.before(top);
     list.after(stage);
