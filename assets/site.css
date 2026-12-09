@@ -1337,6 +1337,20 @@ html.header-hidden .sidebar{top:12px}
 .lecture-card.is-read .card-actions [data-library-toggle="read"]{color:var(--quote-primary)}
 .lecture-card.is-read .read-mark{background:var(--quote-primary);color:var(--on-accent)}
 
+
+/* 긴 문단의 줄 길이와 소제목 사이의 쉼 */
+.compact-lecture .lecture-section .detail-body>p{max-inline-size:38em;text-wrap:pretty;overflow-wrap:anywhere}
+.compact-lecture .detail-body>h3:not(:first-child){margin-block-start:2.4em;text-wrap:balance}
+#lecture-recall{margin-block:var(--space-8);padding:clamp(16px,4vw,28px);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);scroll-margin-top:var(--anchor-offset,100px);overflow-wrap:anywhere;word-break:keep-all}
+#lecture-recall h2{margin:0;font-size:1.2em}
+#lecture-recall p{margin:1em 0;line-height:var(--line-height-body)}
+#lecture-recall details{border-block-start:1px solid var(--line)}
+#lecture-recall details:last-of-type{border-block-end:1px solid var(--line)}
+#lecture-recall summary{cursor:pointer;padding-block:12px;font-weight:650;min-height:var(--tap-target)}
+#lecture-recall summary::marker{color:var(--accent)}
+#lecture-recall details p{margin-top:0}
+.compact-lecture .recall-jump,#lecture-recall a{display:inline-flex;align-items:center;min-height:var(--tap-target);color:var(--accent);font-size:var(--font-ui-size);text-underline-offset:4px}
+@media print{.recall-jump,#lecture-recall{display:none!important}}
 /* ==========================================================================
    v16 · 개편 층 (docs/design-overhaul-plan-2026-11-26.md)
    새 디자인은 이 층에서만 정의한다. 위쪽은 옛 층이며 이 층이 덮는다.
