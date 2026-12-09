@@ -589,3 +589,30 @@ html.header-hidden .sidebar{top:12px}
 .lecture-card.is-read .card-actions [data-library-toggle="read"]{color:var(--quote-primary)}
 .lecture-card.is-read .read-mark{background:var(--quote-primary);color:var(--on-accent)}
 
+
+/* 긴 문단의 줄 길이와 소제목 사이의 쉼 */
+.compact-lecture .lecture-section .detail-body>p{max-inline-size:38em;text-wrap:pretty;overflow-wrap:anywhere}
+.compact-lecture .detail-body>h3:not(:first-child){margin-block-start:2.4em;text-wrap:balance}
+#lecture-recall{margin-block:var(--space-8);padding:clamp(16px,4vw,28px);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);scroll-margin-top:var(--anchor-offset,100px);overflow-wrap:anywhere;word-break:keep-all}
+#lecture-recall h2{margin:0;font-size:1.2em}
+#lecture-recall p{margin:1em 0;line-height:var(--line-height-body)}
+#lecture-recall details{border-block-start:1px solid var(--line)}
+#lecture-recall details:last-of-type{border-block-end:1px solid var(--line)}
+#lecture-recall summary{cursor:pointer;padding-block:12px;font-weight:650;min-height:var(--tap-target)}
+#lecture-recall summary::marker{color:var(--accent)}
+#lecture-recall details p{margin-top:0}
+.compact-lecture .recall-jump,#lecture-recall a{display:inline-flex;align-items:center;min-height:var(--tap-target);color:var(--accent);font-size:var(--font-ui-size);text-underline-offset:4px}
+@media print{.recall-jump,#lecture-recall{display:none!important}}
+
+/* 강의의 질문과 본문을 잇는 세 지점 */
+.reading-path{margin:0 0 var(--space-4);padding:var(--space-4);border-radius:var(--radius-card);background:var(--core-bg);color:var(--ink)}
+.compact-lecture .reading-path>p{margin:0 auto var(--space-3);text-align:center;font-weight:700;text-wrap:balance;word-break:keep-all}
+.reading-path ol{display:flex;list-style:none;padding:0;margin:0;counter-reset:step}
+.reading-path li{flex:1;position:relative;counter-increment:step;margin:0;padding:0}
+.reading-path li+li:before{content:"";position:absolute;top:13px;right:50%;width:100%;height:2px;background:var(--line-strong)}
+.reading-path a{z-index:1;display:flex;align-items:center;flex-direction:column;gap:var(--space-2);position:relative;color:var(--ink);font-size:var(--font-ui-size);font-weight:650;line-height:1.5;text-align:center;padding-inline:4px;word-break:keep-all;overflow-wrap:anywhere;text-decoration:none}
+.reading-path a:before{content:counter(step);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--accent);color:var(--accent);font-variant-numeric:tabular-nums}
+.reading-path a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
+.home-main .today-key,.home-main .card-lead{text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere}
+.home-main .today-line .today-key{line-height:1.75;max-inline-size:32em}
+@media(max-width:360px){.reading-path{padding-inline:var(--space-2)}}

@@ -187,7 +187,7 @@ test('search finds secondary key points and opens the matching section',async({p
   await expect(section).toBeVisible();
   await section.click();
   await expect(page).toHaveURL(/sAgj5V4Ewno\.html#detail-7$/);
-  await expect(page.locator('#detail-7')).toHaveText('잠들 때 핑크 노이즈는 어떻게 쓰는가');
+  await expect(page.locator('#detail-7')).toHaveText(require('../data/lecture_compact.json').sAgj5V4Ewno.detail[6].h);
   await page.goBack();
   await expect(search).toHaveValue('핑크노이즈');
   await expect(section).toBeVisible();

@@ -35,7 +35,7 @@ def build(args, root=ROOT, runner=run):
         runner(PY, "scripts/build_compact_lectures.py", "--check")
     if args.tests:
         runner(PY, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py")
-        node = sorted(str(p.relative_to(root)) for p in (Path(root) / "tests").rglob("test_*.cjs"))
+        node = sorted(p.relative_to(root).as_posix() for p in (Path(root) / "tests").rglob("test_*.cjs"))
         if node:
             runner("node", "--test", *node)
 

@@ -518,3 +518,43 @@
   addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(sync)},{passive:true});
   addEventListener('pageshow',sync);sync();
 })();
+
+// 복습은 공개 요약에서만 가져온다. 본문과 읽던 위치 기록은 건드리지 않는다.
+(()=>{
+  const overview=document.querySelector('#lecture-overview');
+  const body=document.querySelector('#lecture-detail .detail-body');
+  const points=overview?.querySelectorAll('.summary-list > li');
+  if(!body||!points?.length)return;
+  const element=(tag,text)=>{
+    const node=document.createElement(tag);
+    node.textContent=text;
+    return node;
+  };
+  const jump=element('a','다시 읽을 때는 먼저 떠올려 보기 ↓');
+  jump.href='#lecture-recall';
+  jump.className='recall-jump';
+  const box=document.createElement('aside');
+  box.id='lecture-recall';
+  box.tabIndex=-1;
+  box.setAttribute('aria-labelledby','recall-title');
+  const title=element('h2',document.querySelector('.reading-path p')?.textContent||'무엇이 마음에 남았나요?');
+  title.id='recall-title';
+  box.append(title,element('p','가까운 사람에게 이 강의를 들려준다면 어떻게 이야기할까요? 먼저 내 말로 설명해 보고, 아래에서 한 가지씩 확인해 봅니다.'));
+  points.forEach((point,i)=>{
+    const copy=point.cloneNode(true);
+    const label=copy.querySelector('.point-label');
+    const cue=label?.textContent.trim();
+    label?.remove();
+    const row=document.createElement('details');
+    const answer=copy.textContent.trim();
+    const hint=cue||answer.split(/\s+/).slice(0,3).join(' ');
+    row.append(element('summary',(i+1)+'. '+hint+(!cue&&hint!==answer?'…':'')),element('p',answer));
+    box.append(row);
+  });
+  box.append(element('p','어떤 장면이 떠오르나요? 비슷한 일이 다시 생기면 나는 무엇을 다르게 해 볼 수 있을까요?'));
+  const back=element('a','본문에서 다시 짚어 보기 ↑');
+  back.href='#lecture-detail';
+  box.append(back);
+  body.after(box);
+  overview.append(jump);
+})();
