@@ -20,3 +20,15 @@ for(const [width,id] of [[320,'hw4_kLaHOMg'],[390,'2VTv6WW8Kn8'],[430,'ENm40KZM1
     await expect(page).toHaveURL(/#lecture-detail$/);
   });
 }
+test('같은 상황의 두 관점을 선택하고 나란히 비교한다',async({page})=>{
+  await page.goto('/lectures/affirmation-20261101.html');
+  const box=page.locator('.case-branches');
+  for(const width of [320,1280]){
+    await page.setViewportSize({width,height:800});
+    await box.locator('summary').first().press('Enter');
+    await box.locator('summary').last().press('Enter');
+    for(const p of await box.locator('p').all())await expect(p).toBeVisible();
+    expect(await box.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    await page.reload();
+  }
+});

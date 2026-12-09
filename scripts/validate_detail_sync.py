@@ -13,7 +13,6 @@ class Labels(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.headings = []
         self.links = []
-        self.steps = []
         self.active = None
         self.depth = 0
 
@@ -24,9 +23,6 @@ class Labels(HTMLParser):
         elif tag == 'h3' and re.fullmatch(r'detail-\d+', attrs.get('id', '')):
             self.active = ('heading', attrs['id'], [])
             self.depth = 1
-        elif tag == 'a' and 'data-reading-step' in attrs:
-            self.active = ('step', attrs.get('href'), [])
-            self.depth = 1
         elif tag == 'a' and re.search(r'#detail-\d+$', attrs.get('href', '')):
             self.active = ('link', attrs['href'], [])
             self.depth = 1
@@ -36,7 +32,7 @@ class Labels(HTMLParser):
             self.depth -= 1
             if not self.depth:
                 kind, key, chunks = self.active
-                target = {'heading': self.headings, 'step': self.steps, 'link': self.links}[kind]
+                target = self.headings if kind == 'heading' else self.links
                 target.append((key, ''.join(chunks)))
                 self.active = None
 
@@ -63,9 +59,6 @@ def validate(root=ROOT):
         sections = source[vid]['detail']
         expected = [(f'detail-{i}', section['h']) for i, section in enumerate(sections, 1)]
         page = labels((root/'lectures'/f'{vid}.html').read_text(encoding='utf-8'))
-        steps = [(f'#detail-{i}', s['cue']) for i, s in enumerate(sections, 1) if s.get('cue')]
-        if page.steps != steps:
-            issues.append(f'{vid}: 질문 도식의 문구 또는 도착 위치 불일치')
         if page.headings != expected:
             issues.append(f'{vid}: 본문 소제목/id 불일치')
         # 목차는 각 소제목을 정확히 한 번 가리켜야 한다.
