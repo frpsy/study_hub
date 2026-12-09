@@ -175,9 +175,8 @@ main.compact-lecture #lecture-overview .summary-tier.intro-points h3{margin-top:
  [data-library-toggle]:active,[data-copy-target]:active,.bento-tile:active,.dock button:active,.lecture-pager a:active{transform:none!important}
 }
 /* S5 검수 반영(Codex 화면 판독, 2026-11-26) */
-/* 내려 읽을 때는 헤더처럼 하단 막대도 비켜서 본문을 가리지 않는다. 위로 올리면 다시 보인다 */
-html.header-hidden .dock.is-visible{opacity:0;pointer-events:none;transform:translate(-50%,16px)}
-@media(max-width:780px){html.header-hidden .dock.is-visible{transform:translateY(16px)}}
+/* 스크롤 상태가 바뀌는 프레임에도 숨긴 조작부는 클릭되지 않는다. */
+html.header-hidden .dock{opacity:0;pointer-events:none}
 /* 목차 띠는 거의 불투명하게: 뒤 글자가 비쳐 탭과 겹쳐 보이지 않게 한다 */
 .reading-nav{background:color-mix(in srgb,var(--paper) 92%,transparent);border-bottom:1px solid var(--line)}
 /* 타일 안 글은 단어 단위로 줄을 바꾼다(본문의 글자 단위 줄바꿈은 그대로) */

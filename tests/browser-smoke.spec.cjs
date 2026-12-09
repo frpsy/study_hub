@@ -327,17 +327,15 @@ test('reading progress follows the scroll position, also with reduced motion',as
 });
 
 for(const width of [390,1280]){
- test('progress stays visible below the header at '+width+'px',async({browser})=>{
+ test('progress hides and returns with the header at '+width+'px',async({browser})=>{
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390,reducedMotion:'no-preference'});
   const page=await context.newPage();
   await page.goto('/lectures/VUHrJZbpIjI.html');
   await page.evaluate(()=>window.scrollTo({top:800,behavior:'instant'}));
   const bar=page.locator('.site-header>.read-progress');
-  // 아래로 읽으면 헤더가 숨고, 진행 막대는 화면 맨 위에 남는다.
+  // 아래로 읽으면 진행 막대까지 헤더와 함께 화면 밖으로 사라진다.
   await expect(page.locator('html')).toHaveClass(/header-hidden/);
-  await expect(bar).toBeVisible();
-  await expect.poll(()=>bar.evaluate(el=>Math.round(el.getBoundingClientRect().top))).toBeGreaterThanOrEqual(0);
-  await expect.poll(()=>bar.evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(4);
+  await expect.poll(()=>bar.evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
   // 위로 올리면 헤더가 다시 보이고, 진행 막대는 헤더 아래에 붙는다.
   await page.evaluate(()=>window.scrollTo({top:700,behavior:'instant'}));
   await expect(page.locator('html')).not.toHaveClass(/header-hidden/);
@@ -428,6 +426,7 @@ test('outline sheet lists sections and detail headings and closes on navigation'
   const page=await context.newPage();
   await page.goto('/lectures/sAgj5V4Ewno.html');
   await page.evaluate(()=>window.scrollTo({top:1400,behavior:'instant'}));
+  await expect(page.locator('html')).toHaveClass(/header-hidden/);
   await page.evaluate(()=>window.scrollTo({top:1300,behavior:'instant'})); // 위로 조금 올려 하단 막대를 띄운다
   await expect(page.locator('html')).not.toHaveClass(/header-hidden/);
   await expect(page.locator('.dock')).toHaveClass(/is-visible/);

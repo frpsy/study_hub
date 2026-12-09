@@ -39,14 +39,18 @@ test('header search and dock buttons are named, reachable and work',async({brows
   const page=await context.newPage();
   await page.goto('/lectures/sAgj5V4Ewno.html');
   await expect(page.getByRole('button',{name:'검색'}).first()).toBeVisible();
-  const dock=page.getByRole('navigation',{name:'빠른 이동'});
+  const dock=page.locator('nav.dock[aria-label="빠른 이동"]');
   await expect(dock).not.toHaveClass(/is-visible/);
+  await expect(dock).toHaveAttribute('inert','');
   await page.evaluate(()=>window.scrollTo({top:1700,behavior:'instant'}));
   await expect(page.locator('html')).toHaveClass(/header-hidden/);            // 내려 읽는 중에는 막대가 비켜 있다
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).opacity)).toBe('0');
+  await expect(dock).not.toHaveClass(/is-visible/);
+  await expect(dock).toHaveAttribute('inert','');
   await page.evaluate(()=>window.scrollTo({top:1600,behavior:'instant'}));  // 위로 올리면 다시 보인다
   await expect(page.locator('html')).not.toHaveClass(/header-hidden/);
   await expect(dock).toHaveClass(/is-visible/);
+  await expect(dock).not.toHaveAttribute('inert','');
   await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).opacity)).toBe('1');
   for(const name of ['목차','검색','보기','맨 위']){
     const b=dock.getByRole('button',{name});
@@ -65,6 +69,42 @@ test('header search and dock buttons are named, reachable and work',async({brows
   await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
   await context.close();
 });
+
+
+for(const width of [390,1280]){
+  test('scroll hides both bars after pointer settings use at '+width+'px',async({browser})=>{
+    const context=await browser.newContext({viewport:{width,height:844},hasTouch:width===390,reducedMotion:'reduce'});
+    const page=await context.newPage();
+    try{
+      for(const path of ['/index.html','/lectures/R9O1OowpEuE.html']){
+        await page.goto(path);
+        const header=page.locator('.site-header');
+        const dock=page.locator('.dock');
+        const view=page.locator('.appearance-toggle');
+        if(width===390)await view.tap();else await view.click();
+        await expect(page.locator('#appearance-panel')).toBeVisible();
+        await page.evaluate(()=>scrollTo({top:Math.min(700,document.documentElement.scrollHeight-innerHeight),behavior:'instant'}));
+        await expect(page.locator('html')).toHaveClass(/header-hidden/);
+        await expect(page.locator('#appearance-panel')).toBeHidden();
+        await expect.poll(()=>header.evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+        await expect(dock).toHaveAttribute('inert','');
+        await expect.poll(()=>dock.evaluate(el=>getComputedStyle(el).opacity)).toBe('0');
+        await page.evaluate(()=>scrollTo({top:scrollY-80,behavior:'instant'}));
+        await expect(page.locator('html')).not.toHaveClass(/header-hidden/);
+        await expect.poll(()=>header.evaluate(el=>Math.round(el.getBoundingClientRect().top))).toBe(0);
+        await expect(dock).toHaveClass(/is-visible/);
+        await expect(dock).not.toHaveAttribute('inert','');
+        await page.evaluate(()=>scrollTo({top:scrollY+100,behavior:'instant'}));
+        await expect(page.locator('html')).toHaveClass(/header-hidden/);
+        const y=await page.evaluate(()=>scrollY);
+        await page.locator('.site-brand').evaluate(el=>el.focus({preventScroll:true}));
+        await expect(page.locator('html')).not.toHaveClass(/header-hidden/);
+        await expect.poll(()=>header.evaluate(el=>Math.round(el.getBoundingClientRect().top))).toBe(0);
+        await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(y);
+      }
+    }finally{await context.close()}
+  });
+}
 
 test('search says it is offline when the index cannot load',async({browser})=>{
   const context=await browser.newContext({serviceWorkers:'block'});
