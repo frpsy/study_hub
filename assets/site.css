@@ -940,7 +940,9 @@ pre,pre *{word-break:keep-all!important}
 }
 .site-header{transition:transform .22s ease}
 .reading-nav,.sidebar{transition:top .22s ease}
-html.header-hidden .site-header{transform:translateY(calc(-100% - 4px));pointer-events:none}
+html.header-hidden .site-header{transform:translateY(-100%);pointer-events:none}
+/* 읽기 진행 막대만 헤더 아래에서 화면 맨 위로 이동해 계속 표시한다. */
+html.header-hidden .site-header>.read-progress{transform:translateY(3px)}
 html.header-hidden .reading-nav{top:0}
 html.header-hidden .sidebar{top:12px}
 @media(max-width:780px){html.header-hidden .sidebar{top:0}}
