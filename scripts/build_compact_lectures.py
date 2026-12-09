@@ -17,22 +17,32 @@ def block_html(t, highlight=None):
   return f'<figure class="detail-figure"><img src="../{E(g["src"],quote=True)}" width="{int(g["width"])}" height="{int(g["height"])}" alt="{E(g["alt"],quote=True)}" loading="lazy" decoding="async">{cap}</figure>'
  return '<ul class="detail-points" role="list">'+''.join(point_html(i) for i in t['list'])+'</ul>'
 
-FIGURE_KINDS=('pair','tree','ladder','flow','grid')
-FIGURE_MODES=(None,'switch','check')
+FIGURE_KINDS=('pair','tree','ladder','flow','grid','ripple')
+FIGURE_MODES=(None,'switch','check','guide')
 TONES=('calm','lift','core')
-def figure_html(figure,index):
- """A figure is a static, fully visible diagram: {"kind","title","items":[{"l","t","tone"?}],"note"?,"root"?,"link"?}."""
+GUIDE_TIME=re.compile(r'^\d{1,2}(?::\d{2}){1,2}$')
+def figure_html(figure,index,watch=None):
+ """A figure is a static, fully visible diagram: {"kind","title","items":[{"l","t","tone"?}],"note"?,"root"?,"link"?}.
+ A guide (mode "guide", kind flow) is a practice walked through one step at a time; each item has "at" (video time) and may have "say" (a line to tell oneself)."""
  kind=figure.get('kind');items=figure.get('items')
  if kind not in FIGURE_KINDS or not figure.get('title') or not items or not all(i.get('l') and i.get('t') and i.get('tone') in (None,)+TONES for i in items):
   raise ValueError(f'detail-{index}: figure needs a known kind, a title and items with l and t')
  if kind=='tree' and not figure.get('root'):raise ValueError(f'detail-{index}: tree figure needs a root')
+ if kind=='ripple' and not 2<=len(items)<=4:raise ValueError(f'detail-{index}: ripple figure needs 2 to 4 items, centre first')
  mode=figure.get('mode')
- if mode not in FIGURE_MODES:raise ValueError(f'detail-{index}: figure mode must be switch or check')
+ if mode not in FIGURE_MODES:raise ValueError(f'detail-{index}: figure mode must be switch, check or guide')
+ if mode=='guide' and (kind!='flow' or not all(GUIDE_TIME.match(str(i.get('at',''))) for i in items)):
+  raise ValueError(f'detail-{index}: a guide is a flow whose every item has an "at" video time')
  mode_attr=f' data-mode="{mode}"' if mode else ''
+ if mode=='guide' and watch:mode_attr+=f' data-watch="{E(watch,quote=True)}"'
  if figure.get('bridge'):mode_attr+=f' data-bridge="{E(figure["bridge"],quote=True)}"'
  note=f'<span class="figure-note">{E(figure["note"])}</span>' if figure.get('note') else ''
  root=f'<div class="figure-root">{E(figure["root"])}</div>' if kind=='tree' else ''
- rows=''.join('<li'+(f' class="tone-{i["tone"]}"' if i.get('tone') else '')+f'><strong>{E(i["l"])}</strong>{E(i["t"])}</li>' for i in items)
+ def row(i):
+  attrs=(f' class="tone-{i["tone"]}"' if i.get('tone') else '')+(f' data-at="{E(i["at"],quote=True)}"' if mode=='guide' else '')
+  say=f'<span class="figure-say">“{E(i["say"])}”</span>' if mode=='guide' and i.get('say') else ''
+  return f'<li{attrs}><strong>{E(i["l"])}</strong>{E(i["t"])}{say}</li>'
+ rows=''.join(row(i) for i in items)
  link=f'<p class="figure-link">{E(figure["link"])}</p>' if figure.get('link') else ''
  return f'<figure class="lecture-figure figure-{kind}"{mode_attr}><figcaption><span class="figure-title">{E(figure["title"])}</span>{note}</figcaption>{root}<ul class="figure-items" role="list">{rows}</ul>{link}</figure>'
 
@@ -76,7 +86,7 @@ def sessions_html(timeline,youtube_url):
   return f'<li><a href="{E(watch,quote=True)}&amp;t={seconds}s" target="_blank" rel="noopener">{inner}</a></li>' if watch else f'<li><span class="session-row">{inner}</span></li>'
  return '<section id="lecture-sessions" class="lecture-section"><h2>핵심 세션</h2><ul class="session-list" role="list">'+''.join(row(*r) for r in rows)+'</ul></section>'
 
-def detail_section_html(section,index):
+def detail_section_html(section,index,watch=None):
  highlight=section.get('highlight')
  paragraphs=section['p']
  if 'highlight' in section and (
@@ -84,7 +94,7 @@ def detail_section_html(section,index):
   or sum(p.count(highlight) for p in paragraphs if isinstance(p,str))!=1
  ):
   raise ValueError(f'detail-{index}: highlight must match exactly once in a paragraph')
- return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)+(figure_html(section['figure'],index) if section.get('figure') else '')+(cells_html(section['cells'],index) if section.get('cells') else '')+(slider_html(section['slider'],index) if section.get('slider') else '')
+ return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)+(figure_html(section['figure'],index,watch) if section.get('figure') else '')+(cells_html(section['cells'],index) if section.get('cells') else '')+(slider_html(section['slider'],index) if section.get('slider') else '')
 
 def editor_html(groups):
  """Limits, supplements and evidence checks live only here, inside the closed sources-and-notes fold at the page end."""
@@ -138,7 +148,7 @@ def render(row,record,mini,prev=None,nxt=None):
  second='';actions=[]
  if detailed:
   actions.append('<a class="btn secondary" href="#lecture-detail">상세 요약으로 이동</a>')
-  blocks=''.join(detail_section_html(section,index) for index,section in enumerate(record['detail'],1))
+  blocks=''.join(detail_section_html(section,index,youtube_url if youtube_url and 'watch?v=' in youtube_url else None) for index,section in enumerate(record['detail'],1))
   # In-section outline: the question headings double as a map of the summary.
   outline=''.join(f'<li><a href="#detail-{i+1}">'+E(b['h'])+'</a></li>' for i,b in enumerate(record['detail']))
   second+=f'<section id="lecture-detail" class="lecture-section"><h2>상세 요약</h2><details class="detail-outline"><summary>{"이 강의의 소제목" if record.get("voice")=="hapnida" else "이 강의에서 다루는 질문"} {len(record["detail"])}개<span class="outline-open-label">펼치기</span><span class="outline-close-label">접기</span></summary><nav class="detail-toc" aria-label="상세 요약 소제목"><ol>{outline}</ol></nav></details><div class="detail-body">{blocks}</div></section>'

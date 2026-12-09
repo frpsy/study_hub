@@ -5,7 +5,8 @@ R=Path(__file__).resolve().parents[1]
 # 문장 끝이 '다'인데 '니다'가 아니면 평서문이다. 따옴표 안의 남의 말은 보지 않는다.
 PLAIN=re.compile(r'(?<!니)다(?=[.!](\s|$))')
 QUOTED=re.compile(r'“[^”]*”|‘[^’]*’')
-SKIP={'timeline','quote','url','sources','aliases'}
+# say: 안내 실습에서 나에게 건네는 말(화면에서 따옴표로 감싼다). 인용이라 말투 검사에서 뺀다.
+SKIP={'timeline','quote','url','sources','aliases','say'}
 
 def strings(node):
     if isinstance(node,str):yield node

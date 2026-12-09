@@ -81,6 +81,25 @@
       top.append(svg('rect', {x: 136, y: 8, width: 128, height: 40, rx: 20}), svg('text', {x: 200, y: 34}, root));
       art.append(...flows, top, ...nodes);
       return {art, nodes, flows};
+    },
+    // 물결: 가운데(첫 항목)에서 바깥으로 번지는 고리. 고리는 겹치지 않는 띠라서 어느 띠를 눌러도 그 항목이다.
+    ripple(figure, items) {
+      const art = svg('svg', {viewBox: '0 0 400 330'});
+      const radius = i => 44 + 106 * i / (items.length - 1);
+      const circle = r => `M${200 - r} 165a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+      const nodes = items.map((item, i) => {
+        const group = svg('g', {class: `art-node art-ring ${toneOf(item)}`});
+        const body = svg('g', {class: 'art-body'});
+        const inner = i ? radius(i - 1) : 0;
+        body.append(svg('path', {d: circle(radius(i)) + (i ? circle(inner) : ''), 'fill-rule': 'evenodd'}),
+          svg('text', {x: 200, y: i ? 171 - (inner + radius(i)) / 2 : 171, class: 'art-name'}, item.querySelector('strong').textContent));
+        group.append(body);
+        return group;
+      });
+      const flows = items.map((item, i) => svg('circle', {cx: 200, cy: 165, r: radius(i), class: `art-flow ${toneOf(item)}`}));
+      const waves = [1, 2, 3].map(n => svg('circle', {cx: 200, cy: 165, r: 150, class: `art-wave w${n}`}));
+      art.append(...nodes, ...waves, ...flows);
+      return {art, nodes, flows};
     }
   };
 
@@ -112,7 +131,7 @@
     const items = [...list.children];
     const names = items.map(item => item.querySelector('strong').textContent);
     const title = figure.querySelector('.figure-title').textContent;
-    const kind = ['pair', 'tree', 'ladder', 'grid'].find(name => figure.classList.contains(`figure-${name}`));
+    const kind = ['pair', 'tree', 'ladder', 'grid', 'ripple'].find(name => figure.classList.contains(`figure-${name}`));
     const drawn = arts[kind]?.(figure, items);
     const light = picked => {
       drawn?.nodes.forEach((node, i) => node.classList.toggle('is-on', picked === i + 1));
@@ -168,6 +187,22 @@
     onView(figure, () => { dots.forEach((dot, i) => pop(dot, (i % 12) * 35 + Math.floor(i / 12) * 60)); });
   });
 
+  // 다 마쳤을 때 잠깐 터지는 불꽃. 장식이라 보조 기술에는 숨긴다.
+  const cheer = figure => {
+    if (reduced.matches) return;
+    const burst = make('span', 'ix-burst');
+    burst.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 14; i += 1) {
+      const spark = make('i');
+      burst.append(spark);
+      const angle = (i / 14) * Math.PI * 2;
+      animate(spark, [{opacity: 1, transform: 'translate(0,0) scale(1)'}, {opacity: 0, transform: `translate(${Math.cos(angle) * 90}px,${Math.sin(angle) * 56}px) scale(.3)`}], {duration: 900, fill: 'forwards'});
+    }
+    figure.append(burst);
+    setTimeout(() => burst.remove(), 950);
+  };
+  const seconds = time => time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+
   // 점검 목록: 눌러서 표시만 한다. 저장하지 않으므로 페이지를 다시 열면 비어 있다.
   document.querySelectorAll('.lecture-figure[data-mode="check"]').forEach(figure => {
     const items = [...figure.querySelector('.figure-items').children];
@@ -186,29 +221,111 @@
     const bar = make('progress', 'ix-progress');
     bar.max = boxes.length;
     bar.setAttribute('aria-hidden', 'true');
-    const cheer = () => {
-      const burst = make('span', 'ix-burst');
-      burst.setAttribute('aria-hidden', 'true');
-      for (let i = 0; i < 14; i += 1) {
-        const spark = make('i');
-        burst.append(spark);
-        const angle = (i / 14) * Math.PI * 2;
-        animate(spark, [{opacity: 1, transform: 'translate(0,0) scale(1)'}, {opacity: 0, transform: `translate(${Math.cos(angle) * 90}px,${Math.sin(angle) * 56}px) scale(.3)`}], {duration: 900, fill: 'forwards'});
-      }
-      figure.append(burst);
-      setTimeout(() => burst.remove(), 950);
-    };
     const update = () => {
       const done = boxes.filter(box => box.checked).length;
       bar.value = done;
       const all = done === boxes.length;
       figure.classList.toggle('is-complete', all);
       status.textContent = all ? `${done}개 모두 표시했습니다. 편안한 밤 보내세요.` : `${boxes.length}개 중 ${done}개 표시 · 이 표시는 저장하지 않습니다.`;
-      if (all && !reduced.matches) cheer();
+      if (all) cheer(figure);
     };
     boxes.forEach(box => box.addEventListener('change', update));
     figure.append(bar, status);
     update();
+    onView(figure, () => items.forEach((item, i) => rise(item, i * 130)));
+  });
+
+  // 안내 실습: 한 단계씩 따라 한다. 서버는 모든 단계를 글로 보여 주고, 이름과 진행은 화면에서만 바뀌며 저장하지 않는다.
+  const particle = (name, pair) => {
+    const code = name.charCodeAt(name.length - 1) - 0xAC00;
+    return pair[code >= 0 && code < 11172 && code % 28 ? 1 : 0];
+  };
+  document.querySelectorAll('.lecture-figure[data-mode="guide"]').forEach(figure => {
+    const list = figure.querySelector('.figure-items');
+    const items = [...list.children];
+    const says = [...figure.querySelectorAll('.figure-say')];
+    says.forEach(say => { say.dataset.line = say.textContent; });
+    const field = make('label', 'ix-name');
+    const input = make('input');
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.maxLength = 12;
+    input.placeholder = '○○';
+    field.append(make('span', '', '나를 부를 이름 (저장하지 않습니다)'), input);
+    const start = make('button', 'ix-start', '함께 따라 하기');
+    start.type = 'button';
+    const top = make('div', 'ix-guide-top');
+    top.append(field, start);
+    const stage = make('div', 'ix-stage');
+    stage.hidden = true;
+    const orb = make('div', 'ix-orb');
+    orb.setAttribute('aria-hidden', 'true');
+    orb.append(make('span', 'ix-orb-in', '들이쉬고'), make('span', 'ix-orb-out', '내쉬고'));
+    const count = make('p', 'ix-count');
+    const nav = make('div', 'ix-choices ix-guide-nav');
+    const [prev, next, stop] = ['이전', '다음', '전체 보기'].map(label => {
+      const node = make('button', 'ix-choice', label);
+      node.type = 'button';
+      return node;
+    });
+    next.classList.add('ix-next');
+    nav.append(prev, next, stop);
+    stage.append(orb, count, nav);
+    const watch = figure.dataset.watch;
+    const video = watch ? make('a', 'ix-video') : null;
+    if (video) {
+      video.target = '_blank';
+      video.rel = 'noopener';
+      stage.append(video);
+    }
+    const status = make('p', 'ix-status');
+    status.setAttribute('role', 'status');
+    const idle = `${items.length}단계 · 이름과 진행은 저장하지 않습니다.`;
+    status.textContent = idle;
+    list.before(top);
+    list.after(stage);
+    figure.append(status);
+    input.addEventListener('input', () => {
+      const name = input.value.trim();
+      says.forEach(say => {
+        say.textContent = name ? say.dataset.line.replace(/○○([는은야아])?/g, (all, tail) => name + (tail ? particle(name, '는은'.includes(tail) ? '는은' : '야아') : '')) : say.dataset.line;
+      });
+    });
+    let at = 0;
+    const show = index => {
+      at = index;
+      items.forEach((item, i) => { item.hidden = i !== index; });
+      const item = items[index];
+      count.textContent = `${index + 1} / ${items.length}`;
+      prev.disabled = index === 0;
+      next.textContent = index === items.length - 1 ? '마치기' : '다음';
+      if (video) {
+        video.href = `${watch}&t=${seconds(item.dataset.at)}s`;
+        video.textContent = `영상에서 이 대목 보기 · ${item.dataset.at}`;
+      }
+      status.textContent = `${index + 1}단계: ${item.querySelector('strong').textContent}`;
+      rise(item);
+    };
+    const end = done => {
+      figure.classList.remove('is-guiding');
+      stage.hidden = true;
+      start.hidden = false;
+      items.forEach(item => { item.hidden = false; });
+      start.textContent = done ? '다시 하기' : '함께 따라 하기';
+      status.textContent = done ? `${items.length}단계를 모두 마쳤습니다. 내 아픔을 가장 잘 돌볼 수 있는 사람은 나입니다.` : idle;
+      if (done) cheer(figure);
+      start.focus();
+    };
+    start.addEventListener('click', () => {
+      figure.classList.add('is-guiding');
+      stage.hidden = false;
+      start.hidden = true;
+      show(0);
+      next.focus();
+    });
+    prev.addEventListener('click', () => show(at - 1));
+    next.addEventListener('click', () => (at === items.length - 1 ? end(true) : show(at + 1)));
+    stop.addEventListener('click', () => end(false));
     onView(figure, () => items.forEach((item, i) => rise(item, i * 130)));
   });
 
@@ -269,8 +386,7 @@
     const item = make('li');
     const link = make(watch ? 'a' : 'span', 'ix-row');
     if (watch) {
-      const seconds = row.time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
-      link.href = `${watch}&t=${seconds}s`;
+      link.href = `${watch}&t=${seconds(row.time)}s`;
       link.target = '_blank';
       link.rel = 'noopener';
     }

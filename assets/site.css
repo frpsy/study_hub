@@ -1615,9 +1615,9 @@ a.ix-row:focus-visible{outline-offset:-3px}
 .art-node{cursor:pointer}
 .art-body{transform-box:fill-box;transform-origin:center;transition:transform var(--dur-2)}
 .art-node.is-on .art-body{transform:scale(1.08)}
-.art-node circle{stroke-width:3;fill:var(--core-bg);stroke:var(--accent)}
-.art-node.tone-calm circle{fill:var(--calm-bg);stroke:var(--calm)}
-.art-node.tone-lift circle{fill:var(--lift-bg);stroke:var(--lift)}
+.art-node :is(circle,path){stroke-width:3;fill:var(--core-bg);stroke:var(--accent)}
+.art-node.tone-calm :is(circle,path){fill:var(--calm-bg);stroke:var(--calm)}
+.art-node.tone-lift :is(circle,path){fill:var(--lift-bg);stroke:var(--lift)}
 .art-flow{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-dasharray:7 9;opacity:.25;transition:opacity var(--dur-2)}
 .art-flow.tone-calm{stroke:var(--calm)}.art-flow.tone-lift{stroke:var(--lift)}
 .art-flow.is-on{opacity:1}
@@ -1626,6 +1626,28 @@ a.ix-row:focus-visible{outline-offset:-3px}
 .ix-art .art-root text{fill:var(--paper);font-weight:700}
 .has-art .figure-root{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .has-art.figure-tree .figure-items{margin-top:0;padding-top:0;border-top:0}
+/* 물결: 고리는 띠, 테두리는 흐르는 점선, 가운데서 번지는 파문은 장식 */
+.art-ring path{stroke:none}
+.art-ring.is-on .art-body{transform:none}
+.ix-art:has(.art-ring.is-on) .art-ring:not(.is-on){opacity:.4}
+.art-ring{transition:opacity var(--dur-2)}
+.art-flow,.art-wave{pointer-events:none}
+.art-wave{fill:none;stroke:var(--accent);stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center}
+/* 안내 실습 */
+.ix-guide-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;margin:0 0 12px}
+.ix-name{display:flex;flex:1 1 180px;flex-direction:column;gap:4px;color:var(--muted);font-size:var(--font-ui-size)}
+.ix-name input{box-sizing:border-box;width:100%;min-height:var(--tap-target);padding:8px 14px;border:1px solid var(--line);border-radius:var(--v16-radius-md);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--font-body-size)}
+.ix-start{min-height:var(--tap-target);padding:8px 22px;border:0;border-radius:var(--v16-radius-full);background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;cursor:pointer}
+.ix-stage{display:grid;justify-items:center;gap:6px;margin:16px 0 4px;text-align:center}
+.ix-orb{display:flex;flex-direction:column;align-items:center;justify-content:center;width:150px;height:150px;border:2px solid var(--calm);border-radius:50%;background:radial-gradient(circle,var(--calm-bg) 0 58%,var(--surface) 74%);color:var(--ink);font-weight:700}
+.ix-count{margin:4px 0 0;color:var(--muted);font-size:var(--font-ui-size);font-variant-numeric:tabular-nums}
+.ix-guide-nav{justify-content:center;margin:0}
+.ix-guide-nav .ix-next{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.ix-choice:disabled{opacity:.45;cursor:default}
+.ix-video{display:inline-flex;align-items:center;min-height:var(--tap-target);color:var(--accent);font-size:var(--font-ui-size)}
+.figure-say{display:block;margin-top:6px;color:var(--ink);font-weight:700}
+.is-guiding .figure-items>li{font-size:var(--font-body-size)}
+.lecture-figure[data-mode="guide"]{position:relative}
 /* 면역 점 */
 .cells-states{margin:12px 0 0;padding:0;list-style:none}
 .cells-states>li{margin:8px 0 0;padding:12px 14px;border-radius:var(--v16-radius-md);background:var(--calm-bg);font-size:var(--font-ui-size);line-height:1.7}
@@ -1651,7 +1673,17 @@ a.ix-row:focus-visible{outline-offset:-3px}
 .is-live .art-flow.is-on{animation:ix-dash 1.1s linear infinite}
 .is-live .art-root{animation:ix-breathe 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 .is-live .ix-cells i.is-odd{animation:ix-breathe 1.6s ease-in-out infinite}
+.is-live .art-wave{animation:ix-wave 3.9s ease-out infinite}
+.art-wave.w2{animation-delay:1.3s}.art-wave.w3{animation-delay:2.6s}
+.ix-orb{display:grid;place-items:center}
+.ix-orb span{grid-area:1/1}
+.is-live .ix-orb{animation:ix-orb 10s ease-in-out infinite}
+.is-live .ix-orb-in{animation:ix-word 10s steps(1) infinite}
+.is-live .ix-orb-out{opacity:0;animation:ix-word 10s steps(1) -5s infinite}
 }
 @keyframes ix-dash{to{stroke-dashoffset:-32}}
 @keyframes ix-breathe{50%{transform:scale(1.08)}}
-@media print{.ix-art,.ix-cells,.ix-weeks,.ix-progress,.ix-burst,.ix-choices,.ix-range,.ix-slider-label,.timeline-explorer,.ix-status{display:none!important}.figure-items>li[hidden],.slider-stages>li[hidden],.cells-states>li[hidden]{display:block!important}.has-art .figure-root{position:static;width:max-content;height:auto;clip-path:none}}
+@keyframes ix-wave{0%{opacity:.6;transform:scale(.3)}100%{opacity:0;transform:scale(1)}}
+@keyframes ix-orb{0%,100%{transform:scale(.8)}50%{transform:scale(1)}}
+@keyframes ix-word{0%{opacity:1}50%,100%{opacity:0}}
+@media print{.ix-guide-top,.ix-stage,.ix-art,.ix-cells,.ix-weeks,.ix-progress,.ix-burst,.ix-choices,.ix-range,.ix-slider-label,.timeline-explorer,.ix-status{display:none!important}.figure-items>li[hidden],.slider-stages>li[hidden],.cells-states>li[hidden]{display:block!important}.has-art .figure-root{position:static;width:max-content;height:auto;clip-path:none}}
