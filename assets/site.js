@@ -19,20 +19,39 @@
     if(header)sizes.observe(header);
     if(readingNav)sizes.observe(readingNav);
   }
-  // 내려 읽으면 헤더를 숨기고 올리면 보인다. 맨 위 근처와 헤더 안 초점 이동 중에는 늘 보인다.
+  // 스크롤 상태를 공유해 읽는 동안 헤더와 하단 조작부를 함께 숨긴다.
   if(header){
     const root=document.documentElement;
-    let lastY=window.scrollY,ticking=false,lockUntil=0;
-    const setHidden=hidden=>{if(headerHidden!==hidden){headerHidden=hidden;root.classList.toggle('header-hidden',hidden);syncNavigationSize()}};
+    let lastY=Math.max(0,window.scrollY),ticking=false,lockUntil=0,keyboardNavigation=false;
+    const setHidden=hidden=>{
+      if(headerHidden===hidden)return;
+      headerHidden=hidden;
+      root.classList.toggle('header-hidden',hidden);
+      syncNavigationSize();
+      document.dispatchEvent(new Event('study:chrome-visibility'));
+    };
+    const pointerNavigation=()=>{keyboardNavigation=false;lockUntil=0};
+    document.addEventListener('pointerdown',pointerNavigation,true);
+    window.addEventListener('wheel',pointerNavigation,{passive:true});
+    window.addEventListener('touchstart',pointerNavigation,{passive:true});
+    document.addEventListener('keydown',()=>{keyboardNavigation=true},true);
+    const limit=()=>header.getBoundingClientRect().height;
     function updateHeaderVisibility(){
       ticking=false;
       const y=Math.max(0,window.scrollY);
       if(performance.now()<lockUntil){lastY=y;return}
       const delta=y-lastY;
-      const limit=header.getBoundingClientRect().height+60;
-      if(y<=limit||delta<-6)setHidden(false);
-      else if(delta>6&&!header.contains(document.activeElement))setHidden(true);
-      if(Math.abs(delta)>6||y<=limit)lastY=y;
+      if(y<=limit()||delta<-6)setHidden(false);
+      else if(delta>6){
+        const active=document.activeElement;
+        const inChrome=active?.closest('.site-header,.dock');
+        if(!inChrome||!keyboardNavigation||!active.matches(':focus-visible')){
+          if(inChrome)active.blur();
+          header.querySelector('.appearance-toggle[aria-expanded="true"]')?.click();
+          setHidden(true);
+        }
+      }
+      if(Math.abs(delta)>6||y<=limit())lastY=y;
     }
     window.addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(updateHeaderVisibility)}},{passive:true});
     header.addEventListener('focusin',()=>setHidden(false));
@@ -46,7 +65,7 @@
       const top=target.getBoundingClientRect().top;
       const arrivalY=window.scrollY+top;
       lockUntil=performance.now()+900;
-      setHidden(top>0&&arrivalY>header.getBoundingClientRect().height+60);
+      setHidden(top>0&&arrivalY>limit());
     },true);
   }
   function revealAnchor(){
@@ -513,8 +532,11 @@
     frame=0;
     const foot=document.querySelector('.site-footer');
     const near=foot&&foot.getBoundingClientRect().top<innerHeight-8;
-    dock.classList.toggle('is-visible',scrollY>240&&!near);
+    const visible=scrollY>240&&!near&&!document.documentElement.classList.contains('header-hidden');
+    dock.classList.toggle('is-visible',visible);
+    dock.inert=!visible;
   };
+  document.addEventListener('study:chrome-visibility',sync);
   addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(sync)},{passive:true});
   addEventListener('pageshow',sync);sync();
 })();
