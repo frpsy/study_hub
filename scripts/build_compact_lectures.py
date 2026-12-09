@@ -157,7 +157,7 @@ def render(row,record,mini,prev=None,nxt=None):
   blocks=''.join(detail_section_html(section,index,youtube_url if youtube_url and 'watch?v=' in youtube_url else None) for index,section in enumerate(record['detail'],1))
   # In-section outline: the question headings double as a map of the summary.
   outline=''.join(f'<li><a href="#detail-{i+1}">'+E(b['h'])+'</a></li>' for i,b in enumerate(record['detail']))
-  second+=f'<section id="lecture-detail" class="lecture-section"><h2>상세 요약</h2><details class="detail-outline"><summary>{"이 강의의 소제목" if record.get("voice")=="hapnida" else "이 강의에서 다루는 질문"} {len(record["detail"])}개<span class="outline-open-label">펼치기</span><span class="outline-close-label">접기</span></summary><nav class="detail-toc" aria-label="상세 요약 소제목"><ol>{outline}</ol></nav></details><div class="detail-body" data-question="{E(record.get('reading_question',''),quote=True)}">{blocks}</div></section>'
+  second+=f'<section id="lecture-detail" class="lecture-section"><h2>상세 요약</h2><details class="detail-outline"><summary>{"이 강의의 소제목" if record.get("voice")=="hapnida" else "이 강의에서 다루는 질문"} {len(record["detail"])}개<span class="outline-open-label">펼치기</span><span class="outline-close-label">접기</span></summary><nav class="detail-toc" aria-label="상세 요약 소제목"><ol>{outline}</ol></nav></details><div class="detail-body" data-question="{E(record.get("reading_question",""),quote=True)}">{blocks}</div></section>'
  timeline_text=E(record['timeline'])
  watch=f' data-watch="{E(youtube_url,quote=True)}"' if youtube_url and 'watch?v=' in youtube_url else ''
  explorer=f'<div class="timeline-explorer" data-timeline-explorer{watch} hidden></div>' if record.get('explore') else ''
