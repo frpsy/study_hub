@@ -14,7 +14,7 @@ for(const {id,record} of interactive){
     const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:375,height:812}});
     const page=await context.newPage();await page.goto(url(id));
     for(const item of await page.locator('.figure-items>li,.slider-stages>li,.cells-states>li').all())await expect(item).toBeVisible();
-    await expect(page.locator('.ix-choices,.ix-range,.ix-check,.ix-art,.ix-cells,.ix-weeks')).toHaveCount(0);
+    await expect(page.locator('.ix-choices,.ix-range,.ix-check,.ix-art,.ix-cells,.ix-weeks,.ix-guide-top,.ix-stage')).toHaveCount(0);
     await expect(page.locator('[data-timeline-explorer]')).toBeHidden();
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     await context.close();
@@ -77,7 +77,8 @@ for(const {id,record} of interactive){
       await figure.scrollIntoViewIfNeeded();await expect(figure).toHaveClass(/is-live/);
       await expect(figure.locator('.ix-art')).toHaveAttribute('aria-hidden','true');
       // 그림의 원을 누르면 같은 단추를 누른 것과 같다.
-      await figure.locator('.art-node').nth(1).click();
+      // 원의 글자를 누른다(물결 고리는 가운데가 비어 있어 상자 한가운데가 다른 고리다).
+      await figure.locator('.art-node').nth(1).locator('text').first().click();
       await expect(figure.locator('.ix-choice').nth(2)).toHaveAttribute('aria-pressed','true');
       await expect(figure.locator('.figure-items>li').filter({visible:true})).toHaveCount(1);
       expect(await figure.locator('.art-flow.is-on').first().evaluate(node=>getComputedStyle(node).animationName)).toBe('ix-dash');
@@ -100,6 +101,45 @@ for(const {id,record} of interactive){
     await page.reload();
     for(const figure of await page.locator('.lecture-figure,.lecture-slider').all()){await figure.scrollIntoViewIfNeeded();}
     await expect.poll(running).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
+  test(`a guide walks one step at a time, speaks the typed name and stores nothing: ${id}`,async({page})=>{
+    test.skip(!record.detail.some(s=>s.figure?.mode==='guide'));
+    const errors=[];page.on('pageerror',error=>errors.push(error.message));
+    await page.setViewportSize({width:375,height:812});
+    await page.goto(url(id));
+    const stored=()=>page.evaluate(()=>JSON.stringify(Object.keys(localStorage).filter(key=>key!=='study-hub-resume').sort()));
+    const before=await stored();
+    for(const figure of await page.locator('.lecture-figure[data-mode="guide"]').all()){
+      const items=figure.locator('.figure-items>li');const total=await items.count();
+      await expect(items.filter({visible:true})).toHaveCount(total);
+      const say=figure.locator('.figure-say').first();
+      if(await say.count()){
+        const line=await say.textContent();
+        await figure.locator('.ix-name input').fill('민준');
+        await expect(say).toContainText('민준');await expect(say).not.toContainText('○○');
+        await figure.locator('.ix-name input').fill('');
+        await expect(say).toHaveText(line);
+      }
+      await figure.locator('.ix-start').click();
+      await expect(items.filter({visible:true})).toHaveCount(1);
+      await expect(figure.locator('.ix-count')).toHaveText(`1 / ${total}`);
+      await expect(figure.locator('.ix-video')).toHaveAttribute('href',/watch\?v=.+&t=\d+s$/);
+      await expect(figure.locator('.ix-guide-nav .ix-choice').first()).toBeDisabled();
+      for(let step=2;step<=total;step+=1){
+        await page.keyboard.press('Enter');
+        await expect(figure.locator('.ix-count')).toHaveText(`${step} / ${total}`);
+      }
+      for(const control of await figure.locator('.ix-choice,.ix-start,.ix-name input,.ix-video').filter({visible:true}).all())
+        expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+      expect(await overflow(page)).toBeLessThanOrEqual(1);
+      await page.keyboard.press('Enter');
+      await expect(figure.locator('.ix-status')).toContainText('모두 마쳤습니다');
+      await expect(items.filter({visible:true})).toHaveCount(total);
+      await expect(figure.locator('.ix-start')).toBeFocused();
+    }
+    expect(await stored()).toBe(before);
     expect(errors).toEqual([]);
   });
 

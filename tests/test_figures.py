@@ -34,6 +34,21 @@ class FigureTests(unittest.TestCase):
   self.assertNotIn('data-mode',figure_html(figure,1))
   self.assertIn('data-mode="switch"',figure_html(dict(figure,mode='switch'),1))
   with self.assertRaises(ValueError):figure_html(dict(figure,mode='tabs'),1)
+ def test_ripple_needs_two_to_four_rings(self):
+  ring=lambda n:[{'l':str(i),'t':'설명'} for i in range(n)]
+  self.assertIn('figure-ripple',figure_html({'kind':'ripple','title':'t','items':ring(3)},1))
+  for n in (1,5):
+   with self.assertRaises(ValueError):figure_html({'kind':'ripple','title':'t','items':ring(n)},1)
+ def test_guide_steps_carry_a_video_time_and_an_optional_line(self):
+  steps=[{'l':'하나','t':'설명','at':'50:04','say':'○○는 <힘들구나>.'},{'l':'둘','t':'설명','at':'1:00:37'}]
+  html=figure_html({'kind':'flow','title':'t','mode':'guide','items':steps},7,WATCH)
+  self.assertIn('data-mode="guide"',html);self.assertIn('data-at="1:00:37"',html)
+  self.assertIn('data-watch="https://www.youtube.com/watch?v=abc"',html)
+  self.assertIn('○○는 &lt;힘들구나&gt;.',html);self.assertNotIn('hidden',html)
+  self.assertTrue(is_interactive({'detail':[{'figure':{'mode':'guide'}}]}))
+  for broken in ([dict(steps[0],at='오십 분')],[{'l':'하나','t':'설명'}]):
+   with self.assertRaises(ValueError):figure_html({'kind':'flow','title':'t','mode':'guide','items':broken},7)
+  with self.assertRaises(ValueError):figure_html({'kind':'pair','title':'t','mode':'guide','items':steps},7)
  def test_cells_show_every_state_as_text(self):
   states=[{'l':'강할 때','t':'없앤다.','clear':True},{'l':'약할 때','t':'남는다.','clear':False}]
   html=cells_html({'title':'면역','note':'개념 그림이다.','states':states},2)
