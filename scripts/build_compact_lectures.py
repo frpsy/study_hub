@@ -86,6 +86,12 @@ def sessions_html(timeline,youtube_url):
   return f'<li><a href="{E(watch,quote=True)}&amp;t={seconds}s" target="_blank" rel="noopener">{inner}</a></li>' if watch else f'<li><span class="session-row">{inner}</span></li>'
  return '<section id="lecture-sessions" class="lecture-section"><h2>핵심 세션</h2><ul class="session-list" role="list">'+''.join(row(*r) for r in rows)+'</ul></section>'
 
+def case_html(section):
+ if not section.get('case'):return ''
+ question,choices=section['case']
+ branches=''.join(f'<details><summary>{E(label)}</summary><p>{E(answer)}</p></details>' for label,answer in choices)
+ return f'<aside class="case-branches"><strong>{E(question)}</strong><div>{branches}</div></aside>'
+
 def detail_section_html(section,index,watch=None):
  highlight=section.get('highlight')
  paragraphs=section['p']
@@ -94,7 +100,7 @@ def detail_section_html(section,index,watch=None):
   or sum(p.count(highlight) for p in paragraphs if isinstance(p,str))!=1
  ):
   raise ValueError(f'detail-{index}: highlight must match exactly once in a paragraph')
- return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)+(figure_html(section['figure'],index,watch) if section.get('figure') else '')+(cells_html(section['cells'],index) if section.get('cells') else '')+(slider_html(section['slider'],index) if section.get('slider') else '')
+ return f'<h3 id="detail-{index}">'+E(section['h'])+'</h3>'+''.join(block_html(p,highlight) for p in paragraphs)+(figure_html(section['figure'],index,watch) if section.get('figure') else '')+(cells_html(section['cells'],index) if section.get('cells') else '')+(slider_html(section['slider'],index) if section.get('slider') else '')+case_html(section)
 
 def editor_html(groups):
  """Limits, supplements and evidence checks live only here, inside the closed sources-and-notes fold at the page end."""
@@ -119,13 +125,6 @@ def point_html(item):
  """A point is a sentence (str) or a labelled sentence ({"l": label, "t": sentence})."""
  text=E(item) if isinstance(item,str) else '<strong class="point-label">'+E(item['l'])+'</strong>'+E(item['t'])
  return '<li><span class="point-content">'+text+'</span></li>'
-def reading_path(record):
- question=record.get('reading_question')
- if not question:return ''
- steps=''.join(f'<li><a href="#detail-{i}" data-reading-step>{E(section["cue"])}</a></li>'
-               for i,section in enumerate(record['detail'],1) if section.get('cue'))
- return f'<nav class="reading-path" aria-label="질문을 따라 읽기"><p>{E(question)}</p><ol>{steps}</ol></nav>'
-
 def intro_html(record):
  points=''.join(
   '<div class="summary-tier intro-block intro-points"><h3>'+E(block['h'])+'</h3><ul class="summary-list" role="list">'+''.join(point_html(item) for item in block['items'])+'</ul></div>'
@@ -158,7 +157,7 @@ def render(row,record,mini,prev=None,nxt=None):
   blocks=''.join(detail_section_html(section,index,youtube_url if youtube_url and 'watch?v=' in youtube_url else None) for index,section in enumerate(record['detail'],1))
   # In-section outline: the question headings double as a map of the summary.
   outline=''.join(f'<li><a href="#detail-{i+1}">'+E(b['h'])+'</a></li>' for i,b in enumerate(record['detail']))
-  second+=f'<section id="lecture-detail" class="lecture-section"><h2>상세 요약</h2>{reading_path(record)}<details class="detail-outline"><summary>{"이 강의의 소제목" if record.get("voice")=="hapnida" else "이 강의에서 다루는 질문"} {len(record["detail"])}개<span class="outline-open-label">펼치기</span><span class="outline-close-label">접기</span></summary><nav class="detail-toc" aria-label="상세 요약 소제목"><ol>{outline}</ol></nav></details><div class="detail-body">{blocks}</div></section>'
+  second+=f'<section id="lecture-detail" class="lecture-section"><h2>상세 요약</h2><details class="detail-outline"><summary>{"이 강의의 소제목" if record.get("voice")=="hapnida" else "이 강의에서 다루는 질문"} {len(record["detail"])}개<span class="outline-open-label">펼치기</span><span class="outline-close-label">접기</span></summary><nav class="detail-toc" aria-label="상세 요약 소제목"><ol>{outline}</ol></nav></details><div class="detail-body" data-question="{E(record.get('reading_question',''),quote=True)}">{blocks}</div></section>'
  timeline_text=E(record['timeline'])
  watch=f' data-watch="{E(youtube_url,quote=True)}"' if youtube_url and 'watch?v=' in youtube_url else ''
  explorer=f'<div class="timeline-explorer" data-timeline-explorer{watch} hidden></div>' if record.get('explore') else ''

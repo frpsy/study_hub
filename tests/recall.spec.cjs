@@ -20,21 +20,15 @@ for(const [width,id] of [[320,'hw4_kLaHOMg'],[390,'2VTv6WW8Kn8'],[430,'ENm40KZM1
     await expect(page).toHaveURL(/#lecture-detail$/);
   });
 }
-test('질문 도식에서 앞뒤로 읽고 본문에 연결한다',async({page})=>{
-  await page.setViewportSize({width:320,height:800});
-  await page.goto('/lectures/hw4_kLaHOMg.html');
-  const map=page.locator('.reading-path');
-  const steps=map.locator('li button');
-  await steps.first().click();
-  const panel=map.locator('.path-panel');
-  await panel.getByText('다음',{exact:true}).click();
-  await expect(steps.nth(1)).toHaveAttribute('aria-pressed','true');
-  await panel.getByText('이전',{exact:true}).click();
-  await expect(steps.first()).toHaveAttribute('aria-pressed','true');
-  await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
-  await steps.last().click();
-  const href=await panel.locator('a').getAttribute('href');
-  await panel.locator('a').click();
-  expect(new URL(page.url()).hash).toBe(href);
+test('같은 상황의 두 관점을 선택하고 나란히 비교한다',async({page})=>{
+  await page.goto('/lectures/affirmation-20261101.html');
+  const box=page.locator('.case-branches');
+  for(const width of [320,1280]){
+    await page.setViewportSize({width,height:800});
+    await box.locator('summary').first().press('Enter');
+    await box.locator('summary').last().press('Enter');
+    for(const p of await box.locator('p').all())await expect(p).toBeVisible();
+    expect(await box.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    await page.reload();
+  }
 });

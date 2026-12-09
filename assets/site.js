@@ -537,7 +537,7 @@
   box.id='lecture-recall';
   box.tabIndex=-1;
   box.setAttribute('aria-labelledby','recall-title');
-  const title=element('h2',document.querySelector('.reading-path p')?.textContent||'무엇이 마음에 남았나요?');
+  const title=element('h2',body.dataset.question||'무엇이 마음에 남았나요?');
   title.id='recall-title';
   box.append(title,element('p','가까운 사람에게 이 강의를 들려준다면 어떻게 이야기할까요? 먼저 내 말로 설명해 보고, 아래에서 한 가지씩 확인해 봅니다.'));
   points.forEach((point,i)=>{
@@ -557,71 +557,4 @@
   box.append(back);
   body.after(box);
   overview.append(jump);
-})();
-
-// 질문 도식은 스크립트가 없을 때 본문으로 곧장 연결된다.
-(()=>{
-  const map=document.querySelector('.reading-path');
-  if(!map)return;
-  const links=[...map.querySelectorAll('[data-reading-step]')];
-  const headings=links.map(link=>document.getElementById(link.hash.slice(1)));
-  if(!links.length||headings.some(h=>!h?.nextElementSibling?.matches('p')))return;
-  function button(label){
-    const b=document.createElement('button');
-    b.type='button';
-    b.textContent=label;
-    return b;
-  }
-  const panel=document.createElement('div');
-  panel.className='path-panel';
-  panel.hidden=true;
-  const excerpt=document.createElement('div');
-  excerpt.setAttribute('aria-live','polite');
-  excerpt.setAttribute('aria-atomic','true');
-  const title=document.createElement('strong');
-  const text=document.createElement('p');
-  excerpt.append(title,text);
-  const controls=document.createElement('div');
-  const prev=button('이전'),next=button('다음'),close=button('접기');
-  const read=document.createElement('a');
-  read.textContent='본문 읽기';
-  controls.append(prev,next,read,close);
-  panel.append(excerpt,controls);
-  map.append(panel);
-  let current=-1;
-  const steps=links.map((link,i)=>{
-    const b=button(link.textContent);
-    b.setAttribute('aria-pressed','false');
-    b.onclick=()=>show(i);
-    link.replaceWith(b);
-    return b;
-  });
-  function show(i){
-    current=i;
-    steps.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
-    const h=headings[i];
-    title.textContent=(i+1)+' / '+steps.length+' · '+h.textContent;
-    const p=h.nextElementSibling;
-    text.textContent=(p.querySelector('mark')||p).textContent;
-    const list=p.nextElementSibling;
-    if(list?.matches(".detail-points")){
-      const labels=[...list.querySelectorAll(".point-label")].map(el=>el.textContent);
-      if(labels.length)text.textContent+=" "+labels.join(" → ");
-    }
-    read.href=links[i].hash;
-    prev.disabled=i===0;
-    next.disabled=i===steps.length-1;
-    panel.hidden=false;
-  }
-  prev.onclick=()=>show(current-1);
-  next.onclick=()=>show(current+1);
-  function dismiss(){
-    panel.hidden=true;
-    steps[current].setAttribute('aria-pressed','false');
-    steps[current].focus();
-  }
-  close.onclick=dismiss;
-  map.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!panel.hidden)dismiss();
-  });
 })();
