@@ -96,9 +96,11 @@ for(const width of [390,1280]){
         await expect(dock).not.toHaveAttribute('inert','');
         await page.evaluate(()=>scrollTo({top:scrollY+100,behavior:'instant'}));
         await expect(page.locator('html')).toHaveClass(/header-hidden/);
-        await page.locator('.site-brand').focus();
+        const y=await page.evaluate(()=>scrollY);
+        await page.locator('.site-brand').evaluate(el=>el.focus({preventScroll:true}));
         await expect(page.locator('html')).not.toHaveClass(/header-hidden/);
         await expect.poll(()=>header.evaluate(el=>Math.round(el.getBoundingClientRect().top))).toBe(0);
+        await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(y);
       }
     }finally{await context.close()}
   });
