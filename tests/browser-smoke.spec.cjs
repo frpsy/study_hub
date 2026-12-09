@@ -47,7 +47,9 @@ for(const viewport of sizes){
     await button.click();
     await expect(button).toHaveText('복사 완료 ✓');
     await expect(page.locator('#status')).toHaveText('복사됨');
-    expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe(source);
+    // Windows 클립보드는 줄바꿈을 CRLF로 돌려준다.
+    const copied=await page.evaluate(()=>navigator.clipboard.readText());
+    expect(copied.replace(/\r\n/g,"\n")).toBe(source);
     await expect(button).toHaveText('타임스탬프 복사',{timeout:6000});
     await expect(page.locator('#status')).toBeEmpty();
     expect(pageErrors).toEqual([]);
