@@ -1,14 +1,14 @@
 /* ==========================================================================
    v19 · 따뜻한 편집 디자인(2026-12-13 사용자 요청: "색이 칙칙하고 촌스럽다", 클로드 홈페이지 같은 분위기).
    맑은 아이보리 바탕 #fbf9f5, 진한 차콜 글자 #1c1a18, 테라코타 강조 #ac4c29 세 가지 색을 쓴다.
-   카드는 흰 면(#ffffff)에 얇은 선, 제목은 바탕체(고운바탕), 본문은 시스템 고딕.
+   카드는 흰 면(#ffffff)에 얇은 선. 글꼴은 60-one-font-rhythm.css에서 Pretendard 하나로 통일했다.
    글꼴은 모두 저장소 안에 있다(외부 글꼴 요청 없음). 색 토큰 원본은 00-base.css 맨 위 :root다.
    ========================================================================== */
-:root{--font-display:"Seojae Batang","Gowun Batang","Noto Serif KR",ui-serif,Georgia,serif;--radius-card:16px;--radius-control:10px;--card-shadow:0 1px 2px rgba(28,26,24,.04);--accent-hover-line:color-mix(in srgb,var(--accent) 38%,var(--line))}
+:root{--radius-card:16px;--radius-control:10px;--card-shadow:0 1px 2px rgba(28,26,24,.04);--accent-hover-line:color-mix(in srgb,var(--accent) 38%,var(--line))}
 ::selection{background:var(--selection-bg);color:var(--ink)}
 body{color:var(--ink);background:var(--paper)}
 
-/* 제목은 바탕체: 품위 있게, 자간은 조금만 좁힌다 */
+/* 제목: 자간은 조금만 좁힌다(글꼴은 60층의 본문 글꼴 하나) */
 .home-title,.summary-head h1,.lecture-section>h2,.lecture-section h3,.lecture-card h2,.home-main .lecture-grid>.topic-group,.site-header .brand-name,.figure-title,.bento>.today-line .today-key{font-family:var(--font-display);font-weight:700}
 .home-title{font-size:clamp(30px,2.2vw + 20px,42px);line-height:1.2;letter-spacing:-.02em;color:var(--ink)}
 .catalog-intro{color:var(--muted)}
@@ -47,7 +47,7 @@ body{color:var(--ink);background:var(--paper)}
 .tags span,.tag,.lecture .tags span{background:var(--tint);color:var(--on-accent-container);border-radius:999px}
 @media(hover:hover) and (pointer:fine){.lecture:hover,.home-main .lecture-card:hover{border-color:var(--accent-hover-line);box-shadow:0 6px 22px rgba(28,26,24,.06);transform:none}.lecture-card:hover h2 a{color:var(--accent)}}
 
-/* 주제 제목: 바탕체로 조금 크게, 편 수는 강조색 */
+/* 주제 제목: 조금 크게, 편 수는 강조색 */
 .home-main .lecture-grid>.topic-group{font-size:clamp(20px,.5vw + 18px,23px);letter-spacing:-.01em;margin-top:var(--space-12);border-bottom-color:var(--line)}
 .home-main .lecture-grid>.topic-group:first-child{margin-top:var(--space-4)}
 .home-main .lecture-grid>.topic-group small{font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--accent);font-weight:600}
