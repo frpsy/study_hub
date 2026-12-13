@@ -75,7 +75,7 @@ test('standalone screen does not overflow and offline fallback is available',asy
   await expect(page.locator('html')).toHaveAttribute('data-standalone','true');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
   await page.goto('/offline.html');
-  await expect(page.getByRole('heading',{name:'인터넷에 연결되지 않았습니다'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'인터넷에 연결되지 않았어요'})).toBeVisible();
   await expect(page.locator('.appearance-toggle')).toBeVisible();
   await context.close();
 });

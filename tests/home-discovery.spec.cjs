@@ -157,7 +157,7 @@ test('bookmark filtering and read state survive navigation and reload',async({pa
   await bookmark.click();
   await expect(page.locator('#count')).toHaveText('0개 강의');
   await expect(page.locator('#empty')).toBeVisible();
-  await expect(page.locator('[data-empty-message]')).toHaveText('북마크한 강의가 없습니다.');
+  await expect(page.locator('[data-empty-message]')).toHaveText('북마크한 강의가 없어요.');
   await page.locator('[data-value="몸과 수면"]').click();
   await page.locator('#search').fill('불면증');
   await page.getByRole('button',{name:'전체 강의 보기'}).click();

@@ -153,7 +153,7 @@ class IntroChecks(unittest.TestCase):
      for item in items:
       text=item if isinstance(item,str) else item['t']
       if not isinstance(item,str):self.assertTrue(item['l'] and set(item)=={'l','t'},vid)
-      self.assertTrue(text.endswith('다.') and len(text)<=140,vid+': '+text)   # 하드 한계는 이상치만 막는다
+      self.assertTrue(text.endswith(('다.','요.')) and len(text)<=140,vid+': '+text)   # 하드 한계는 이상치만 막는다
       if len(text)>90 or text.count(',')>1:warnings.warn(vid+': 도입 문장 목표(90자·쉼표 1개) 초과: '+text[:30])
     elif kind=='practice':
      self.assertTrue(1<=len(items)<=3,vid)
@@ -164,7 +164,7 @@ class IntroChecks(unittest.TestCase):
       if len(item['when'])>45:warnings.warn(vid+': when 목표(45자) 초과: '+item['when'])
       for key in ('do','check'):
        if key in item:
-        self.assertTrue(item[key].endswith('다.') and len(item[key])<=140,vid+': '+item[key])
+        self.assertTrue(item[key].endswith(('다.','요.')) and len(item[key])<=140,vid+': '+item[key])
         if len(item[key])>80:warnings.warn(vid+': '+key+' 목표(80자) 초과: '+item[key][:30])
       if kim:
        self.assertRegex(item['t'],STAMP,vid);self.assertNotIn('detail_index',item,vid)

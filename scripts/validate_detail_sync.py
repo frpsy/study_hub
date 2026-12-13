@@ -68,7 +68,7 @@ def validate(root=ROOT):
         expected_home.extend((f'lectures/{vid}.html#{anchor}', f'해당 부분 읽기 · {heading}')
                              for anchor, heading in expected)
         # 새 말투(voice)로 바꾼 강의는 뜻이 바로 보이는 제목을 쓴다. 나머지는 예전처럼 질문형이다.
-        question_only = source[vid].get('voice') != 'hapnida'
+        question_only = source[vid].get('voice') not in ('hapnida', 'haeyo')
         for _, heading in expected:
             if question_only and not heading.endswith(('가', '까')):
                 issues.append(f'{vid}: 질문형이 아닌 소제목: {heading}')
