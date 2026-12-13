@@ -39,7 +39,8 @@ body{color:var(--ink);background:var(--paper)}
 
 /* 강의 카드: 흰 면, 얇은 선, 넉넉한 안쪽 여백 */
 .lecture,.home-main .lecture-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);box-shadow:var(--card-shadow)}
-.home-main .lecture-card{padding:22px 24px 18px}
+.home-main .lecture-card{padding:20px 20px 16px}
+@media(min-width:720px){.home-main .lecture-card{padding:22px 24px 18px}}
 .lecture-card h2{font-size:clamp(18px,.3vw + 17px,20px);line-height:1.42;letter-spacing:-.01em;color:var(--ink)}
 .card-lead{color:var(--muted)}
 .lecture .meta .creator{color:var(--ink)}
