@@ -18,50 +18,33 @@ test('PWA manifest, scoped paths and iPhone metadata are valid',async({page,requ
     expect((await request.get(path)).ok()).toBe(true);
   }
 });
-test('auto, manual dark and light theme persist across lectures and desktop',async({browser})=>{
-  for(const width of [390,768,1280]){
+test('one fixed light theme ignores the system dark setting',async({browser})=>{
+  // 2026-12-13 사용자 요청: 다크 모드와 테마 선택을 없애고 밝은 테마 하나로 고정한다.
+  for(const width of [390,1280]){
     const context=await browser.newContext({viewport:{width,height:850},colorScheme:'dark'});
     const page=await context.newPage();
-    await page.goto('/index.html');
-    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-    await expect(page.locator('html')).toHaveAttribute('data-theme-mode','auto');
-    const dark=await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor);
-    await page.locator('.appearance-toggle').click();
-    await expect(page.locator('[data-theme-choice=auto]')).toHaveAttribute('aria-pressed','true');
-    await page.locator('[data-theme-choice=light]').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-    await expect(page.locator('[data-theme-choice=light]')).toHaveAttribute('aria-pressed','true');
-    const light=await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor);
-    expect(light).not.toBe(dark);
-    await page.goto('/lectures/affirmation-20261101.html');
-    await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-    await page.locator('.appearance-toggle').click();
-    await page.locator('[data-theme-choice=dark]').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-    const widths=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
-    expect(widths).toBeLessThanOrEqual(1);
-    await page.locator('.appearance-toggle').click();
-    await page.locator('[data-theme-choice=auto]').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme-mode','auto');
-    await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+    for(const path of ['/index.html','/lectures/affirmation-20261101.html']){
+      await page.goto(path);
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme',/./);
+      await expect(page.locator('[data-theme-choice]')).toHaveCount(0);
+      const bg=await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor);
+      expect(bg).toBe('rgb(249, 246, 240)');
+      const widths=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+      expect(widths).toBeLessThanOrEqual(1);
+    }
     await context.close();
   }
 });
-test('system appearance changes and keyboard operation remain accessible',async({browser})=>{
-  const context=await browser.newContext({viewport:{width:1280,height:820},colorScheme:'light'});
+test('view settings stay keyboard accessible',async({browser})=>{
+  const context=await browser.newContext({viewport:{width:1280,height:820}});
   const page=await context.newPage();
   await page.goto('/lectures/affirmation-20261101.html');
-  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-  await page.emulateMedia({colorScheme:'dark'});
-  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   const toggle=page.locator('.appearance-toggle');
   await toggle.focus();
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-expanded','true');
-  await page.locator('[data-theme-choice=light]').click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await page.locator('.text-size[data-text-size=lg]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-text-size','lg');
   await page.keyboard.press('Escape');
   await expect(toggle).toHaveAttribute('aria-expanded','false');
   await expect(toggle).toBeFocused();
@@ -108,7 +91,6 @@ test('service worker caches lecture library and app shell for offline reading',a
   }else{
     await page.goto('/lectures/affirmation-20261101.html');
     await expect(page.locator('h1')).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('data-theme',/^(dark|light)$/);
   }
   await context.close();
 });
@@ -119,12 +101,11 @@ test('all lecture pages share the header panel and restore all appearance settin
   await page.addInitScript(()=>localStorage.setItem('study-site-accent','blue'));
   await page.goto('/index.html');
   await page.locator('.appearance-toggle').click();
-  await page.locator('[data-theme-choice=dark]').click();
   await page.locator('.text-size[data-text-size=lg]').click();
   for(const row of require('../lectures.json')){
     await page.goto('/lectures/'+row.id+'.html');
     const root=page.locator('html');
-    await expect(root).toHaveAttribute('data-theme','dark');
+    await expect(root).not.toHaveAttribute('data-theme',/./);
     await expect(root).not.toHaveAttribute('data-accent',/./);
     await expect(root).toHaveAttribute('data-text-size','lg');
     await expect(page.locator('.site-footer button')).toHaveCount(0);
@@ -196,7 +177,7 @@ test('online navigation rejects a stale cached header and offline still reads th
   await context.close();
 });
 
-test('Material color roles stay consistent and readable in light and dark',async({browser})=>{
+test('color roles stay consistent and readable in the fixed light theme',async({browser})=>{
   const contrast=(foreground,background)=>{
     const luminance=color=>{
       const channels=color.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{
@@ -207,7 +188,7 @@ test('Material color roles stay consistent and readable in light and dark',async
     const a=luminance(foreground),b=luminance(background);
     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
   };
-  for(const theme of ['light','dark']){
+  for(const theme of ['light']){
     // reducedMotion: 누른 직후 색을 읽으므로 .16초 색 전환을 끈다(전환 중 회색을 읽어 로컬에서 가끔 실패했다).
     const context=await browser.newContext({viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce'});
     const page=await context.newPage();

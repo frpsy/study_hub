@@ -17,11 +17,10 @@ class DesignContractRegression(unittest.TestCase):
         for name in ("--paper", "--accent", "--font-body-size", "--space-4", "--radius-control", "--tap-target"):
             self.assertIn(name, REQUIRED_TOKENS)
 
-    def test_later_declarations_and_dark_overrides_win(self):
-        css = ':root{--ink:#000000;--paper:#fff}:root{--ink:#111111}:root[data-theme="dark"]{--paper:#222222}'
+    def test_later_declarations_win(self):
+        css = ':root{--ink:#000000;--paper:#fff}:root{--ink:#111111}'
         self.assertEqual(tokens(css, "light")["--ink"], "#111111")
-        self.assertEqual(tokens(css, "dark")["--paper"], "#222222")
-        self.assertEqual(tokens(css, "dark")["--ink"], "#111111")
+        self.assertEqual(tokens(css, "light")["--paper"], "#fff")
 
     def test_low_contrast_is_measurable(self):
         values = {"--a": "var(--b)", "--b": "#fff"}

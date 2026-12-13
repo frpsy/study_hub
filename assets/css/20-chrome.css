@@ -42,7 +42,7 @@
 
 /* S2 글래스 조작부: 헤더·하단 막대·목차 시트·검색 팔레트에만 반투명을 쓴다. 본문 면은 불투명하다. */
 .site-header{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);border-bottom-color:var(--glass-edge)}
-:root[data-theme="dark"] .site-header{background:var(--glass-bg)}
+
 .header-search{display:inline-flex;align-items:center;gap:6px;min-height:var(--tap-target);min-width:var(--tap-target);padding:0 10px;margin-inline-end:4px;border:1px solid var(--glass-edge);border-radius:var(--v16-radius-full);background:transparent;color:var(--muted);font-size:13px}
 .header-search[hidden]{display:inline-flex!important;visibility:hidden}
 .header-search kbd{font:600 11px/1 ui-monospace,SFMono-Regular,monospace;padding:3px 6px;border:1px solid var(--line);border-radius:6px;color:var(--muted)}
