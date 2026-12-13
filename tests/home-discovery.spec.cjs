@@ -45,8 +45,35 @@ for(const viewport of [{width:390,height:844},{width:1280,height:800}]){
   });
 }
 
-test('home sort selector orders by lecture date or by when it was added',async({page})=>{
+test('home list is grouped by topic first, with a heading for each topic',async({page})=>{
   await page.goto('/index.html');
+  await expect(page.getByRole('combobox',{name:'강의 정렬'})).toHaveValue('topic');
+  const headings=page.locator('#lecture-list .topic-group');
+  const topics=[...new Set(studyLectures.map(x=>x.topic))];
+  await expect(headings).toHaveCount(topics.length);
+  for(const topic of topics)await expect(page.locator(`#lecture-list .topic-group[data-topic-group="${topic}"]`)).toBeVisible();
+  // 묶음 안의 강의는 모두 그 주제이고, 날짜가 최신인 것부터 놓인다.
+  const order=await page.locator('#lecture-list > *').evaluateAll(nodes=>nodes.map(node=>node.matches('.topic-group')?{group:node.dataset.topicGroup}:{topic:node.dataset.topic,date:node.dataset.date}));
+  let current='';const dates={};
+  for(const item of order){
+    if(item.group){current=item.group;dates[current]=[];continue}
+    expect(item.topic).toBe(current);
+    dates[current].push(item.date);
+  }
+  for(const list of Object.values(dates))expect(list).toEqual([...list].sort().reverse());
+  // 주제 하나만 고르면 제목은 숨는다.
+  await page.locator('[data-filter-for="topic"][data-value="명상"]').click();
+  await expect(page.locator('#lecture-list .topic-group:visible')).toHaveCount(0);
+  await page.locator('[data-filter-for="topic"][data-value=""]').click();
+  await expect(page.locator('#lecture-list .topic-group:visible')).toHaveCount(topics.length);
+  await page.getByRole('combobox',{name:'강의 정렬'}).selectOption('latest');
+  await expect(page.locator('#lecture-list .topic-group:visible')).toHaveCount(0);
+  await page.getByRole('combobox',{name:'강의 정렬'}).selectOption('topic');
+  await expect(page).not.toHaveURL(/sort=/);
+});
+
+test('home sort selector orders by lecture date or by when it was added',async({page})=>{
+  await page.goto('/index.html?sort=latest');
   const ids=()=>page.locator('#lecture-list .lecture').evaluateAll(cards=>cards.map(card=>card.dataset.videoId));
   const latest=await ids();
   const dates=await page.locator('#lecture-list .lecture').evaluateAll(cards=>cards.map(card=>card.dataset.date));
@@ -63,7 +90,7 @@ test('home sort selector orders by lecture date or by when it was added',async({
   await expect(page.getByRole('combobox',{name:'강의 정렬'})).toHaveValue('added');
   await page.getByRole('combobox',{name:'강의 정렬'}).selectOption('latest');
   expect(await ids()).toEqual(latest);
-  await expect(page).not.toHaveURL(/sort=/);
+  await expect(page).toHaveURL(/[?&]sort=latest/);
 });
 
 test('home sort selector can order by YouTube view count and shows the count only then',async({page})=>{
