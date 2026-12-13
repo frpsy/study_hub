@@ -63,7 +63,7 @@ class FigureTests(unittest.TestCase):
    with self.assertRaises(ValueError):slider_html({'title':'기간','unit':'주','max':12,'stages':broken},1)
  def test_only_lectures_that_opt_in_load_the_script(self):
   self.assertFalse(is_interactive({'detail':[{'h':'x','p':[],'figure':{'kind':'pair'}}]}))
-  self.assertTrue(is_interactive({'explore':True,'detail':[]}))
+  self.assertFalse(is_interactive({'explore':True,'detail':[]}))
   self.assertTrue(is_interactive({'detail':[{'slider':{}}]}))
 
 if __name__=='__main__':unittest.main()
