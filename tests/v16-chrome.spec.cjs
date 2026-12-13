@@ -116,7 +116,7 @@ test('search says it is offline when the index cannot load',async({browser})=>{
   await page.keyboard.press('Escape');
   await context.setOffline(true);
   await page.locator('.header-search').click();            // 다시 열면 색인을 다시 시도한다
-  await expect(page.locator('.search-sheet [role=status]')).toContainText('오프라인');
+  await expect(page.locator('.search-sheet [role=status]')).toContainText('인터넷에 연결되지 않아');
   await context.close();
 });
 
