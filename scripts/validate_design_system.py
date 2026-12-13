@@ -1,7 +1,7 @@
 """디자인 계약: 값이 아니라 약속을 검사한다.
 
 색과 크기는 자유롭게 바꿀 수 있다. 다만 (1) 화면이 의존하는 토큰이 있어야 하고
-(2) 라이트·다크 모두 글자와 바탕의 대비가 읽을 수 있어야 하며 (3) 동작 줄이기를 따라야 한다.
+(2) 밝은 테마 하나(2026-12-13 다크 모드 제거)에서 글자와 바탕의 대비가 읽을 수 있어야 하며 (3) 동작 줄이기를 따라야 한다.
 복사 같은 동작은 tests/test_copy_ui.cjs와 브라우저 검사가 실제로 실행해 확인한다.
 """
 from pathlib import Path
@@ -22,15 +22,16 @@ CONTRAST_PAIRS = (
     ("--muted", "--paper", 4.5), ("--muted", "--surface", 4.5),
     ("--accent", "--paper", 4.5), ("--accent", "--surface", 4.5),
     ("--on-accent", "--accent", 4.5), ("--on-accent-container", "--tint", 4.5),
+    ("--accent", "--tint", 4.5), ("--muted", "--tint", 4.5), ("--ink", "--core-bg", 4.5),
 )
-THEMES = {"light": r":root", "dark": r':root\[data-theme="dark"\]'}
+THEMES = {"light": r":root"}
 
 
 def tokens(css, theme):
-    """테마에 실제로 적용되는 토큰: 뒤에 쓴 선언이 이긴다. 다크는 라이트 위에 덮는다."""
+    """테마에 실제로 적용되는 토큰: 뒤에 쓴 선언이 이긴다."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     css = re.sub(r"@(media|supports)[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", "", css)
-    names = ["light"] if theme == "light" else ["light", "dark"]
+    names = ["light"]
     values = {}
     for name in names:
         for block in re.findall(r"(?:^|(?<=[}\s]))" + THEMES[name] + r"\s*\{([^{}]*)\}", css):
@@ -63,6 +64,8 @@ def contrast(a, b):
 def contract_errors(root=ROOT):
     issues = []
     css = (root / "assets/site.css").read_text(encoding="utf-8")
+    if 'data-theme="dark"' in css or "prefers-color-scheme" in css:
+        issues.append("다크 모드 규칙이 남아 있다(밝은 테마 하나로 고정)")
     for theme in THEMES:
         values = tokens(css, theme)
         issues += [f"{theme}: token missing: {n}" for n in REQUIRED_TOKENS if n not in values]

@@ -146,7 +146,7 @@ const parseColor=value=>{
 const over=(top,bottom)=>({r:top.r*top.a+bottom.r*(1-top.a),g:top.g*top.a+bottom.g*(1-top.a),b:top.b*top.a+bottom.b*(1-top.a),a:1});
 const lum=c=>[c.r,c.g,c.b].map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
 const ratio=(fg,bg)=>{const a=lum(fg),b=lum(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
-for(const theme of ['light','dark']){
+for(const theme of ['light']){  // 2026-12-13 밝은 테마 하나로 고정
   test(`v16 surfaces keep text contrast at 4.5:1 in ${theme}`,async({browser})=>{
     const context=await browser.newContext({viewport:{width:390,height:844},colorScheme:theme,reducedMotion:'reduce'});
     const page=await context.newPage();

@@ -1,23 +1,13 @@
-/* The inline head script applies stored appearance before styles load. */
+/* 보기 설정: 글자 크기만 고른다. 색은 밝은 테마 하나로 고정했다(2026-12-13 사용자 요청).
+   머리말의 인라인 스크립트가 스타일보다 먼저 저장된 글자 크기를 적용한다. */
 (()=>{
   'use strict';
   const root=document.documentElement;
-  const media=matchMedia('(prefers-color-scheme: dark)');
-  const controls=[
-    {selector:'[data-theme-choice]', field:'themeMode', option:'themeChoice', key:'study-site-appearance', fallback:'auto'},
-    {selector:'.text-size', field:'textSize', option:'textSize', key:'study-site-text-size', fallback:'md'}
-  ];
+  const key='study-site-text-size';
+  const fallback='md';
   const apply=()=>{
-    const mode=root.dataset.themeMode||'auto';
-    const theme=mode==='auto'?(media.matches?'dark':'light'):mode;
-    root.dataset.theme=theme;
-    root.style.colorScheme=theme;
-    const bar=document.querySelector('meta[name="theme-color"]');
-    if(bar)bar.content=theme==='dark'?'#0f1323':'#f2f4f9';
-    for(const {selector,field,option,fallback} of controls){
-      const value=root.dataset[field]||fallback;
-      document.querySelectorAll(selector).forEach(button=>button.setAttribute('aria-pressed',String(button.dataset[option]===value)));
-    }
+    const value=root.dataset.textSize||fallback;
+    document.querySelectorAll('.text-size').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.textSize===value)));
   };
   const settings=document.querySelector('.header-settings');
   if(settings){
@@ -37,32 +27,23 @@
         toggle.focus();
       }
     });
-    for(const {selector,field,option,key,fallback} of controls){
-      settings.querySelectorAll(selector).forEach(button=>button.addEventListener('click',()=>{
-        const value=button.dataset[option];
-        if(value===fallback)delete root.dataset[field];else root.dataset[field]=value;
-        if(field==='themeMode')root.dataset.themeMode=value;
-        try{if(value===fallback)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}
-        apply();
-      }));
-    }
+    settings.querySelectorAll('.text-size').forEach(button=>button.addEventListener('click',()=>{
+      const value=button.dataset.textSize;
+      if(value===fallback)delete root.dataset.textSize;else root.dataset.textSize=value;
+      try{if(value===fallback)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}
+      apply();
+    }));
   }
   const restore=()=>{
-    for(const {selector,field,option,key,fallback} of controls){
-      try{
-        const value=localStorage.getItem(key)||fallback;
-        if([...document.querySelectorAll(selector)].some(button=>button.dataset[option]===value)){
-          if(value===fallback&&field!=='themeMode')delete root.dataset[field];else root.dataset[field]=value;
-        }
-      }catch{}
-    }
+    try{
+      const value=localStorage.getItem(key)||fallback;
+      if(value===fallback||!['sm','lg'].includes(value))delete root.dataset.textSize;else root.dataset.textSize=value;
+    }catch{}
     apply();
   };
   addEventListener('pageshow',restore);
   addEventListener('storage',event=>{
-    if(event.key===null||controls.some(control=>control.key===event.key))restore();
+    if(event.key===null||event.key===key)restore();
   });
-  if(media.addEventListener)media.addEventListener('change',apply);
-  else media.addListener(apply);
   apply();
 })();

@@ -33,7 +33,7 @@ function record(name,data){
 async function freshPage(browser,{viewport=FOLD,theme='light',size='md'}={}){
   const context=await browser.newContext({viewport,reducedMotion:'reduce',colorScheme:theme});
   await context.addInitScript(([theme,size])=>{
-    try{localStorage.setItem('study-site-appearance',theme);localStorage.setItem('study-site-text-size',size);}catch{}
+    try{localStorage.setItem('study-site-text-size',size);}catch{}
   },[theme,size]);
   return {context,page:await context.newPage()};
 }
@@ -142,7 +142,7 @@ for(const {name,url} of PAGES){
   test(`no horizontal overflow across text sizes and themes: ${name}`,async({browser})=>{
     test.setTimeout(90000);
     const result={};
-    for(const width of [360,1280])for(const theme of ['light','dark'])for(const size of ['sm','md','lg']){
+    for(const width of [360,1280])for(const theme of ['light'])for(const size of ['sm','md','lg']){
       const {context,page}=await freshPage(browser,{viewport:{width,height:844},theme,size});
       await page.goto(url);
       result[`${width}-${theme}-${size}`]=await overflow(page);

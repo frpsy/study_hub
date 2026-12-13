@@ -31,7 +31,8 @@ class IPhonePWAContract(unittest.TestCase):
                 self.assertIn('meta name="theme-color"',html)
                 self.assertIn('apple-mobile-web-app-capable',html)
                 self.assertEqual(html.count('class="appearance-toggle"'),1)
-                self.assertRegex(html,r'<head><meta charset="utf-8"><script>[^<]+study-site-appearance[^<]+study-site-text-size')
+                self.assertRegex(html,r'<head><meta charset="utf-8"><script>[^<]+study-site-text-size')
+                self.assertNotIn('data-theme-choice',html)  # 2026-12-13 다크 모드·테마 선택 제거
                 base='../' if page.parent.name=='lectures' else ''
                 self.assertIn(f'src="{base}assets/theme.js',html)
                 self.assertIn(f'href="{base}assets/site.css',html)
@@ -41,14 +42,15 @@ class IPhonePWAContract(unittest.TestCase):
                 self.assertNotIn('study-history.html',html)
                 self.assertNotIn('id="study-progress"',html)
 
-    def test_system_theme_and_offline_library_are_available(self):
+    def test_fixed_light_theme_and_offline_library_are_available(self):
         js=(ROOT/'assets/theme.js').read_text(encoding='utf-8')
         css=(ROOT/'assets/site.css').read_text(encoding='utf-8')
         sw=(ROOT/'sw.js').read_text(encoding='utf-8')
-        self.assertIn('prefers-color-scheme: dark',js)
-        self.assertIn("[data-theme-choice]",js)
+        self.assertNotIn('prefers-color-scheme',js)
+        self.assertNotIn('data-theme-choice',js)
         self.assertIn('localStorage',js)
-        self.assertIn(':root[data-theme="dark"]',css)
+        self.assertNotIn('data-theme="dark"',css)
+        self.assertIn('color-scheme:light',css)
         self.assertIn('env(safe-area-inset-top',css)
         self.assertIn('manifest.webmanifest',sw)
         self.assertIn('offline.html',sw)
