@@ -58,7 +58,7 @@ body{color:var(--ink);background:var(--paper)}
 
 /* 강의 읽기 화면 */
 .compact-lecture .reading-nav a[aria-current="location"]{background:var(--ink);color:var(--paper)}
-.compact-lecture .intro-points{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:none}
+.compact-lecture .intro-points,main.compact-lecture #lecture-overview .summary-tier.intro-points{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:none}
 .compact-lecture .detail-body mark{background:linear-gradient(transparent 58%,var(--tint) 58%);color:inherit;padding:0 1px}
 .session-list a,.session-list .session-row{background:var(--surface);border-radius:12px}
 @media(hover:hover) and (pointer:fine){.session-list a:hover{border-color:var(--accent-hover-line);background:var(--surface)}}
