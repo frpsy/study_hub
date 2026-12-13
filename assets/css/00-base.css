@@ -365,7 +365,7 @@ main#main{min-width:0}
 
 /* Installed web app shell: iPhone safe areas and a usable desktop window. */
 .offline-content{padding-top:clamp(40px,10vh,100px);padding-bottom:64px}
-:root{--header-bg:rgba(249,246,240,.9);--header-solid:#f9f6f0;--glass-blur:saturate(180%) blur(16px);--card-bg:rgba(254,252,249,.8);--line-strong:rgba(42,49,58,.42);--glow:rgba(40,100,132,.08);--input-border:rgba(42,49,58,.3);--focus-color:var(--accent);--on-accent:#fefcf9}
+:root{--header-bg:rgba(249,246,240,.9);--header-solid:#f9f6f0;--glass-blur:saturate(180%) blur(16px);--card-bg:var(--surface);--line-strong:rgba(42,49,58,.42);--glow:rgba(40,100,132,.08);--input-border:rgba(42,49,58,.3);--focus-color:var(--accent);--on-accent:#fefcf9}
 
 .site-header{background:var(--header-bg)}
 
