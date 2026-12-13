@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const records=require('../data/lecture_compact.json');
 const lectures=require('../lectures.json');
 const interactive=lectures.map(row=>({id:row.id,record:records[row.id]}))
-  .filter(({record})=>record.explore||record.detail.some(s=>s.slider||s.cells||s.figure?.mode));
+  .filter(({record})=>record.detail.some(s=>s.slider||s.cells||s.figure?.mode));
 const url=id=>`/lectures/${id}.html`;
 const overflow=page=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 
@@ -15,7 +15,7 @@ for(const {id,record} of interactive){
     const page=await context.newPage();await page.goto(url(id));
     for(const item of await page.locator('.figure-items>li,.slider-stages>li,.cells-states>li').all())await expect(item).toBeVisible();
     await expect(page.locator('.ix-choices,.ix-range,.ix-check,.ix-art,.ix-cells,.ix-weeks,.ix-guide-top,.ix-stage')).toHaveCount(0);
-    await expect(page.locator('[data-timeline-explorer]')).toBeHidden();
+    await expect(page.locator('[data-timeline-explorer],.ix-search')).toHaveCount(0);
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     await context.close();
   });
@@ -61,7 +61,7 @@ for(const {id,record} of interactive){
     for(const paragraph of await page.locator('.detail-body>p').all())await expect(paragraph).toBeVisible();
     expect(await stored()).toBe(before);
     expect(await overflow(page)).toBeLessThanOrEqual(1);
-    for(const control of await page.locator('.ix-choice,.ix-check,.ix-range,.ix-search,a.ix-row').filter({visible:true}).all())
+    for(const control of await page.locator('.ix-choice,.ix-check,.ix-range').filter({visible:true}).all())
       expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
     expect(errors).toEqual([]);
   });
@@ -143,23 +143,4 @@ for(const {id,record} of interactive){
     expect(errors).toEqual([]);
   });
 
-  test(`timeline explorer searches and filters the pasted timeline: ${id}`,async({page})=>{
-    test.skip(!record.explore);
-    await page.goto(url(id));
-    const explorer=page.locator('[data-timeline-explorer]');
-    const rows=explorer.locator('.ix-timeline>li');
-    const total=await rows.count();expect(total).toBeGreaterThan(5);
-    const first=await rows.first().locator('span').last().textContent();
-    await explorer.locator('.ix-search').fill(first);
-    await expect(rows.filter({visible:true}).first()).toContainText(first);
-    await explorer.locator('.ix-search').fill('없는낱말없는낱말');
-    await expect(explorer.locator('.ix-status')).toHaveText('맞는 항목이 없어요.');
-    await explorer.locator('.ix-search').fill('');
-    await explorer.locator('.ix-choice').nth(1).click();
-    const filtered=await rows.filter({visible:true}).count();
-    expect(filtered).toBeGreaterThan(0);expect(filtered).toBeLessThan(total);
-    await expect(rows.first().locator('a')).toHaveAttribute('href',/watch\?v=.+&t=\d+s$/);
-    // 원문과 복사 대상은 그대로다.
-    expect(await page.locator('#comment code').textContent()).toBe(record.timeline);
-  });
 }

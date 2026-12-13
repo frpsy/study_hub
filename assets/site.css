@@ -1558,14 +1558,6 @@ html.header-hidden .dock{opacity:0;pointer-events:none}
 .slider-stages strong{display:block}
 .ix-slider-label{display:block;margin:0;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
 .ix-range{width:100%;min-height:var(--tap-target);margin:0;accent-color:var(--accent)}
-.timeline-explorer{margin:0 0 16px}
-.ix-search{box-sizing:border-box;width:100%;min-height:var(--tap-target);margin:0 0 12px;padding:8px 16px;border:1px solid var(--line);border-radius:var(--v16-radius-full);background:var(--surface);color:var(--ink);font:inherit}
-.ix-timeline{margin:8px 0 0;padding:0;list-style:none;max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:var(--v16-radius-lg);background:var(--surface)}
-.ix-timeline>li{margin:0;border-top:1px solid var(--line)}
-.ix-timeline>li:first-child{border-top:0}
-.ix-row{display:flex;gap:12px;align-items:center;min-height:var(--tap-target);padding:6px 14px;color:var(--ink);text-decoration:none}
-.ix-row time{flex:none;min-width:4.5em;color:var(--accent);font-variant-numeric:tabular-nums;font-size:var(--font-ui-size)}
-a.ix-row:focus-visible{outline-offset:-3px}
 /* 흐르는 그림 */
 .ix-art{display:block;width:100%;max-width:440px;height:auto;margin:0 auto 14px;overflow:visible}
 .ix-art text{fill:var(--ink);text-anchor:middle;font-size:16px}
@@ -1645,7 +1637,7 @@ a.ix-row:focus-visible{outline-offset:-3px}
 @keyframes ix-wave{0%{opacity:.6;transform:scale(.3)}100%{opacity:0;transform:scale(1)}}
 @keyframes ix-orb{0%,100%{transform:scale(.8)}50%{transform:scale(1)}}
 @keyframes ix-word{0%{opacity:1}50%,100%{opacity:0}}
-@media print{.ix-guide-top,.ix-stage,.ix-art,.ix-cells,.ix-weeks,.ix-progress,.ix-burst,.ix-choices,.ix-range,.ix-slider-label,.timeline-explorer,.ix-status{display:none!important}.figure-items>li[hidden],.slider-stages>li[hidden],.cells-states>li[hidden]{display:block!important}.has-art .figure-root{position:static;width:max-content;height:auto;clip-path:none}}
+@media print{.ix-guide-top,.ix-stage,.ix-art,.ix-cells,.ix-weeks,.ix-progress,.ix-burst,.ix-choices,.ix-range,.ix-slider-label,.ix-status{display:none!important}.figure-items>li[hidden],.slider-stages>li[hidden],.cells-states>li[hidden]{display:block!important}.has-art .figure-root{position:static;width:max-content;height:auto;clip-path:none}}
 /* ==========================================================================
    v19 · 따뜻한 편집 디자인(2026-12-13 사용자 요청: "색이 칙칙하고 촌스럽다", 클로드 홈페이지 같은 분위기).
    맑은 아이보리 바탕 #fbf9f5, 진한 차콜 글자 #1c1a18, 테라코타 강조 #ac4c29 세 가지 색을 쓴다.
