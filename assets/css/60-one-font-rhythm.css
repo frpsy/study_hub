@@ -1,0 +1,41 @@
+/* ==========================================================================
+   v20 · 글꼴 하나와 여백 리듬(2026-12-13 사용자 요청: "폰트를 통일하고 여백을 다듬어요").
+   제목·본문·버튼·타임스탬프 모두 Pretendard Variable 하나만 쓴다. 굵기로만 위계를 나눈다.
+   파일은 저장소 안 부분 글꼴(assets/fonts/pretendard-variable-subset.woff2, KS X 1001 한글과
+   사이트에 나오는 글자, 굵기 45~930 한 파일)이고 외부 글꼴 서버는 부르지 않는다.
+   여백은 4px 단위: 묶음 안 12px, 묶음 사이 16px, 소제목 아래 16px, 소제목 위 40px.
+   ========================================================================== */
+@font-face{font-family:"Pretendard Variable";src:url("fonts/pretendard-variable-subset.woff2") format("woff2-variations"),url("fonts/pretendard-variable-subset.woff2") format("woff2");font-weight:45 930;font-style:normal;font-display:swap}
+:root{--font-sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Noto Sans KR","Segoe UI",sans-serif;--font-display:var(--font-sans)}
+
+/* 한 글꼴: 따로 정한 곳도 모두 본문 글꼴을 따른다 */
+body{font-family:var(--font-sans);letter-spacing:-.01em}
+body :is(button,input,select,textarea,pre,code,kbd,small),pre,.header-search kbd,.search-sheet-hint kbd,.lecture-section .timeline-box>pre,.lecture-section .timeline-preview,.home-main .lecture-grid>.topic-group small{font-family:inherit}
+
+/* 위계는 굵기와 크기로 */
+.home-title,.summary-head h1{font-weight:750;letter-spacing:-.03em}
+.lecture-section>h2,.home-main .lecture-grid>.topic-group{font-weight:700;letter-spacing:-.025em}
+.lecture-section h3,.lecture-card h2,.figure-title,.slider-title{font-weight:700;letter-spacing:-.02em}
+.site-header .brand-name{font-weight:700;letter-spacing:-.02em}
+.bento>.today-line .today-key{font-weight:600;letter-spacing:-.02em}
+.compact-lecture .lecture-section .detail-body h3+p{font-weight:400}
+
+/* 홈: 묶음 사이 간격을 16px 하나로 */
+.home-main .bento{margin-bottom:var(--space-4)}
+.home-main .discovery-panel{margin-bottom:var(--space-4)}
+.home-main .resume-reading{margin-block:0 var(--space-4)}
+
+/* 강의 머리: 읽음 표시 동그라미를 글줄 왼쪽에 맞춘다 */
+.compact-lecture .summary-head{margin-bottom:var(--space-5)}
+.compact-lecture .detail-meta-row{row-gap:var(--space-2)}
+.compact-lecture .detail-read{margin-inline-start:-8px}
+.compact-lecture .lecture-hero{margin-block:var(--space-3) var(--space-4)}
+
+/* 핵심 요약 상자: 안쪽 여백을 위아래 고르게 */
+main.compact-lecture #lecture-overview .summary-tier.intro-points{padding:20px 22px 16px}
+@media(max-width:780px){main.compact-lecture #lecture-overview .summary-tier.intro-points{padding:18px 18px 14px}}
+
+/* 상세 요약: 소제목은 앞 문단과 넉넉히 떼고, 자기 문단에는 붙인다 */
+.compact-lecture .lecture-section .detail-body>h3:not(:first-child){margin-top:40px;padding-top:28px}
+.compact-lecture .lecture-section .detail-body h3{margin-bottom:var(--space-4)}
+@media(max-width:780px){.compact-lecture .lecture-section .detail-body>h3:not(:first-child){margin-top:32px;padding-top:24px}}
