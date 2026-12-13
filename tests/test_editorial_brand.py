@@ -39,7 +39,6 @@ class EditorialBrandContract(unittest.TestCase):
         self.assertNotIn('<h1>내면의 서재</h1>', html)
         self.assertIn('data-filter-input="#home-catalog"', html)
         self.assertIn('href="lectures/affirmation-20261101.html"', html)
-        self.assertIn('data-creator="Andrew Huberman"', html)
         self.assertIn('data-creator="김주환"', html)
         self.assertNotIn('study-history.html', html)
         self.assertNotIn('id="settings-toggle"', html)

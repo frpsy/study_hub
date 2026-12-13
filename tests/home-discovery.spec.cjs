@@ -35,8 +35,8 @@ for(const viewport of [{width:390,height:844},{width:1280,height:800}]){
     await expect(page.locator('#lecture-overview')).toBeVisible();
     await page.goto('/index.html');
     await page.locator('#search').click();
-    await page.locator('#search').fill('Huberman');
-    await expect(page.locator('#lecture-list .lecture:visible')).toHaveCount(2);
+    await page.locator('#search').fill('골전도');
+    await expect(page.locator('#lecture-list .lecture:visible')).toHaveCount(1);
     await page.locator('#lecture-list .lecture:visible').first().click(); // Search + card: two taps, typing excluded.
     await expect(page.locator('#lecture-detail')).toBeVisible();
     await expect(page.locator('.source-disclosure a[href^="https://"]').first()).toHaveAttribute('href',/^https:\/\//);

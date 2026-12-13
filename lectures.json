@@ -101,26 +101,6 @@
     "views_checked": "2026-11-21"
   },
   {
-    "id": "KHd-luu3M8s",
-    "date": "2026-08-13",
-    "added": "2026-11-12T14:26:01+09:00",
-    "title": "휴대전화 중독이 몰입을 막는 이유",
-    "duration": "33분",
-    "description": "도파민과 휴대전화, 부정 감정을 무디게 하는 화면, 중독에서 벗어나는 세 단계, 기기 없는 시간·공간·단식, 지루함과 몰입",
-    "tags": [
-      "휴대전화 중독",
-      "도파민",
-      "몰입",
-      "지루함"
-    ],
-    "topic": "감정과 뇌",
-    "creator": "Arthur Brooks",
-    "kind": "lecture",
-    "video_url": "https://www.youtube.com/watch?v=KHd-luu3M8s",
-    "views": 8693778,
-    "views_checked": "2026-11-21"
-  },
-  {
     "id": "peaceful-life-live",
     "title": "텅 빈 고요를 알아차리는 것이 곧 명상",
     "duration": "2시간 38분 51초",
@@ -290,26 +270,6 @@
     "views_checked": "2026-11-21"
   },
   {
-    "id": "7R3-3HR6-u4",
-    "date": "2023-03-13",
-    "added": "2026-11-07T11:50:17+09:00",
-    "title": "식사 시각을 일정하게 지키면 몸의 시계가 맞는다",
-    "duration": "2시간 49분",
-    "description": "시간제한 식사와 칼로리 제한, 식사 시각과 생체 시계, 하루에 먹는 시간이 너무 짧을 때의 위험, 교대 근무 소방관 연구",
-    "tags": [
-      "시간제한 식사",
-      "생체 시계",
-      "교대 근무",
-      "수면"
-    ],
-    "topic": "몸과 수면",
-    "creator": "Satchin Panda",
-    "kind": "lecture",
-    "video_url": "https://www.youtube.com/watch?v=7R3-3HR6-u4",
-    "views": 1129175,
-    "views_checked": "2026-11-21"
-  },
-  {
     "id": "kLizfh-5vuE",
     "date": "2023-02-12",
     "added": "2026-11-08T09:04:09+09:00",
@@ -423,51 +383,5 @@
     "kind": "lecture",
     "views": 554551,
     "views_checked": "2026-11-21"
-  },
-  {
-    "id": "9tRohh0gErM",
-    "date": "2021-10-11",
-    "added": "2026-11-07T11:50:17+09:00",
-    "title": "언제 먹느냐가 단식의 효과를 정한다",
-    "duration": "2시간 26분",
-    "description": "하루 중 먹는 시간대와 그 길이, 단식 상태가 시작되는 시점, 단식을 깨는 것과 호르몬·간 건강에 미치는 영향",
-    "tags": [
-      "간헐적 단식",
-      "시간제한 식사",
-      "혈당",
-      "간 건강"
-    ],
-    "topic": "몸과 수면",
-    "creator": "Andrew Huberman",
-    "kind": "lecture",
-    "video_url": "https://www.youtube.com/watch?v=9tRohh0gErM",
-    "views": 7505985,
-    "views_checked": "2026-11-21"
-  },
-  {
-    "id": "QmOF0crdyRU",
-    "date": "2021-09-27",
-    "added": "2026-11-07T11:50:17+09:00",
-    "title": "도파민은 의욕과 노력에 어떤 역할을 할까",
-    "duration": "2시간 17분",
-    "description": "원하는 마음과 실제 즐거움의 차이, 보상 기대와 노력 유지에 관여하는 도파민의 역할",
-    "tags": [
-      "도파민",
-      "동기",
-      "보상 예측",
-      "노력",
-      "습관"
-    ],
-    "topic": "감정과 뇌",
-    "creator": "Andrew Huberman",
-    "kind": "lecture",
-    "views": 12565905,
-    "views_checked": "2026-11-21",
-    "image": {
-      "src": "assets/lectures/QmOF0crdyRU.jpg",
-      "alt": "햇빛이 드는 나무 책상 위에 펼친 노트와 연필, 식어 가는 찻잔",
-      "width": 1600,
-      "height": 1066
-    }
   }
 ]

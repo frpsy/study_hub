@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const index=require('../search-index.json');
 
 test('slash opens search, keyboard picks a result, Escape returns focus',async({page})=>{
-  await page.goto('/lectures/QmOF0crdyRU.html');
+  await page.goto('/lectures/two-stages-meditation.html');
   const brand=page.locator('.site-brand');await brand.focus();
   await page.keyboard.press('/');
   const sheet=page.locator('.search-sheet');
@@ -130,8 +130,8 @@ test('service worker keeps search usable offline after the first visit',async({b
   await page.reload();
   await context.setOffline(true);
   await page.locator('.header-search').click();
-  await page.locator('.search-sheet input').fill('도파민');
-  await expect(page.locator('.search-sheet [role=option]').first()).toContainText('도파민');
+  await page.locator('.search-sheet input').fill('목소리');
+  await expect(page.locator('.search-sheet [role=option]').first()).toContainText('목소리');
   await context.close();
 });
 
@@ -162,12 +162,12 @@ for(const theme of ['light','dark']){
       ['today sentence','.bento .today-key','.bento .today-line'],['today source','.bento .today-source','.bento .today-line'],
       ['topic title','.bento-topic strong','.bento-topic'],['topic count','.bento-topic small','.bento-topic'],
       ['pick label','.bento-pick small','.bento-pick'],['pick title','.bento-pick strong','.bento-pick']]);
-    await read('/lectures/QmOF0crdyRU.html',[
+    await read('/lectures/two-stages-meditation.html',[
       ['key point','#lecture-overview .intro-points li','#lecture-overview .intro-points'],
       ['current tab','.reading-nav a[aria-current="location"]','.reading-nav a[aria-current="location"]'],
       ['dock label','.dock button','.dock']],async()=>{await page.evaluate(()=>scrollTo(0,10));await page.waitForTimeout(100)});
     await page.locator('.header-search').click();
-    await page.locator('.search-sheet input').fill('도파민');
+    await page.locator('.search-sheet input').fill('목소리');
     await expect(page.locator('.search-sheet [role=option]').first()).toBeVisible();
     pairs.push(...await page.evaluate(()=>{const b=getComputedStyle(document.body).backgroundColor,paper=/rgba\([^)]*,\s*0\)/.test(b)?getComputedStyle(document.documentElement).backgroundColor:b;
       const sheet=getComputedStyle(document.querySelector('.search-sheet')).backgroundColor;

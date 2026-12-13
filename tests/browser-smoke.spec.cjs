@@ -184,24 +184,22 @@ test('catalog searches by creator without losing video ID hooks',async({page})=>
   await page.goto('/index.html');
   const items=page.locator('#lecture-list .lecture');
   await expect(items).toHaveCount(expectedLibraryCount);
-  await expect(page.locator('[data-creator="Andrew Huberman"]')).toHaveCount(2);
-  await page.locator('#search').fill('Huberman');
-  await expect(page.locator('#count')).toHaveText('2개 강의');
-  await expect(page.locator('#lecture-list .lecture:visible')).toHaveCount(2);
-  await expect(page.locator('#lecture-list .lecture[data-video-id="QmOF0crdyRU"]')).toBeVisible();
-  await expect(page.locator('#lecture-list .lecture[data-video-id="9tRohh0gErM"]')).toBeVisible();
+  await page.locator('#search').fill('골전도');
+  await expect(page.locator('#count')).toHaveText('1개 강의');
+  await expect(page.locator('#lecture-list .lecture:visible')).toHaveCount(1);
+  await expect(page.locator('#lecture-list .lecture[data-video-id="sAgj5V4Ewno"]')).toBeVisible();
   await page.locator('#search').fill('김주환');
   await expect(page.locator('#count')).toHaveText(kimLectureCount+'개 강의');
 });
 
 test('catalog restores a shared search and returns to it after reading',async({page})=>{
-  await page.goto('/index.html?q=Huberman&source=test#lectures');
-  await expect(page.locator('#search')).toHaveValue('Huberman');
-  await expect(page.locator('#lecture-list .lecture:visible')).toHaveCount(2);
+  await page.goto('/index.html?q=골전도&source=test#lectures');
+  await expect(page.locator('#search')).toHaveValue('골전도');
+  await expect(page.locator('#lecture-list .lecture:visible')).toHaveCount(1);
   await page.locator('#lecture-list .lecture:visible').first().click();
   await page.goBack();
-  await expect(page.locator('#search')).toHaveValue('Huberman');
-  await expect(page.locator('#count')).toHaveText('2개 강의');
+  await expect(page.locator('#search')).toHaveValue('골전도');
+  await expect(page.locator('#count')).toHaveText('1개 강의');
   await page.locator('#search').fill('없는검색어');
   await expect(page.locator('#empty')).toBeVisible();
   await expect(page).toHaveURL(/q=/);
@@ -377,7 +375,7 @@ test('summary and detail list markers align with the first line',async({browser}
     const context=await browser.newContext({viewport:{width,height:844}});
     await context.addInitScript(s=>localStorage.setItem('study-site-text-size',s),size);
     const page=await context.newPage();
-    for(const id of ['hw4_kLaHOMg','sAgj5V4Ewno','9tRohh0gErM']){
+    for(const id of ['hw4_kLaHOMg','sAgj5V4Ewno','VUHrJZbpIjI']){
       await page.goto('/lectures/'+id+'.html');
       const result=await page.evaluate(()=>{
         const items=[...document.querySelectorAll('.summary-list>li,.detail-points>li')];
