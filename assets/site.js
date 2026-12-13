@@ -201,7 +201,7 @@
       if(empty)empty.hidden=shown!==0;
       if(emptyMessage){
         emptyMessage.textContent=bookmarkedOnly
-          ? (library.bookmarks.size?'조건에 맞는 북마크가 없습니다.':'북마크한 강의가 없습니다.')
+          ? (library.bookmarks.size?'조건에 맞는 북마크가 없어요.':'북마크한 강의가 없어요.')
           : searchEmptyMessage;
       }
       if(emptyBookmarks)emptyBookmarks.hidden=!bookmarkedOnly;
@@ -561,7 +561,7 @@
   box.setAttribute('aria-labelledby','recall-title');
   const title=element('h2',body.dataset.question||'무엇이 마음에 남았나요?');
   title.id='recall-title';
-  box.append(title,element('p','가까운 사람에게 이 강의를 들려준다면 어떻게 이야기할까요? 먼저 내 말로 설명해 보고, 아래에서 한 가지씩 확인해 봅니다.'));
+  box.append(title,element('p','가까운 사람에게 이 강의를 들려준다면 어떻게 이야기할까요? 먼저 내 말로 설명해 보고, 아래에서 한 가지씩 확인해 봐요.'));
   points.forEach((point,i)=>{
     const copy=point.cloneNode(true);
     const label=copy.querySelector('.point-label');

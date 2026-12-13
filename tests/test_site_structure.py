@@ -163,7 +163,7 @@ class ExternalLinkRegression(unittest.TestCase):
     def test_ui_explanations_do_not_repeat_declarative_endings(self):
         root = Path(__file__).resolve().parents[1]
         home = (root / "index.html").read_text(encoding="utf-8")
-        self.assertIn("검색 결과가 없습니다. 다른 단어로 찾거나 ‘전체’를 선택해 주세요.", home)
+        self.assertIn("검색 결과가 없어요. 다른 단어로 찾거나 ‘전체’를 선택해 주세요.", home)
         self.assertNotIn("study-history.html", home)
         self.assertNotIn("account.js", home)
         self.assertNotIn("settings-toggle", home)

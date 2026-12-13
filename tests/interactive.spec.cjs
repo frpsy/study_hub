@@ -93,7 +93,7 @@ for(const {id,record} of interactive){
     }
     for(const figure of await page.locator('.lecture-figure[data-mode="check"]').all()){
       for(const box of await figure.locator('input[type="checkbox"]').all())await box.check();
-      await expect(figure.locator('.ix-status')).toContainText('모두 표시했습니다');
+      await expect(figure.locator('.ix-status')).toContainText('모두 표시했어요');
     }
     expect(await overflow(page)).toBeLessThanOrEqual(1);
     // 움직임 줄이기에서는 아무것도 움직이지 않는다.
@@ -135,7 +135,7 @@ for(const {id,record} of interactive){
         expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
       expect(await overflow(page)).toBeLessThanOrEqual(1);
       await page.keyboard.press('Enter');
-      await expect(figure.locator('.ix-status')).toContainText('모두 마쳤습니다');
+      await expect(figure.locator('.ix-status')).toContainText('모두 마쳤어요');
       await expect(items.filter({visible:true})).toHaveCount(total);
       await expect(figure.locator('.ix-start')).toBeFocused();
     }
@@ -153,7 +153,7 @@ for(const {id,record} of interactive){
     await explorer.locator('.ix-search').fill(first);
     await expect(rows.filter({visible:true}).first()).toContainText(first);
     await explorer.locator('.ix-search').fill('없는낱말없는낱말');
-    await expect(explorer.locator('.ix-status')).toHaveText('맞는 항목이 없습니다.');
+    await expect(explorer.locator('.ix-status')).toHaveText('맞는 항목이 없어요.');
     await explorer.locator('.ix-search').fill('');
     await explorer.locator('.ix-choice').nth(1).click();
     const filtered=await rows.filter({visible:true}).count();

@@ -26,7 +26,7 @@ class KoreanLeads(unittest.TestCase):
             with self.subTest(lecture=vid):
                 lead = record['lead']
                 self.assertEqual(sum(lead.count(c) for c in '.!?'), 1)
-                self.assertTrue(lead.endswith('다.'))
+                self.assertTrue(lead.endswith(('다.', '요.')))  # 해요체(haeyo) 강의는 '요.'로 끝난다
                 # 35~65자는 목표다(경고). 하드 한계는 이상치만 막는다. 두 줄 표시는 자동 검사가 없으니 화면에서 직접 확인한다.
                 self.assertGreaterEqual(len(lead), 15)
                 self.assertLessEqual(len(lead), 100)

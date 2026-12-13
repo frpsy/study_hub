@@ -226,7 +226,7 @@
       bar.value = done;
       const all = done === boxes.length;
       figure.classList.toggle('is-complete', all);
-      status.textContent = all ? `${done}개 모두 표시했습니다. 편안한 밤 보내세요.` : `${boxes.length}개 중 ${done}개 표시 · 이 표시는 저장하지 않습니다.`;
+      status.textContent = all ? `${done}개 모두 표시했어요. 편안한 밤 보내세요.` : `${boxes.length}개 중 ${done}개 표시 · 이 표시는 저장되지 않아요.`;
       if (all) cheer(figure);
     };
     boxes.forEach(box => box.addEventListener('change', update));
@@ -251,7 +251,7 @@
     input.autocomplete = 'off';
     input.maxLength = 12;
     input.placeholder = '○○';
-    field.append(make('span', '', '나를 부를 이름 (저장하지 않습니다)'), input);
+    field.append(make('span', '', '나를 부를 이름 (저장되지 않아요)'), input);
     const start = make('button', 'ix-start', '함께 따라 하기');
     start.type = 'button';
     const top = make('div', 'ix-guide-top');
@@ -282,7 +282,7 @@
     }
     const status = make('p', 'ix-status');
     status.setAttribute('role', 'status');
-    const idle = `${items.length}단계 · ${says.length ? '이름과 ' : ''}진행은 저장하지 않습니다.`;
+    const idle = `${items.length}단계 · ${says.length ? '이름과 ' : ''}진행은 저장되지 않아요.`;
     status.textContent = idle;
     list.before(top);
     list.after(stage);
@@ -314,7 +314,7 @@
       start.hidden = false;
       items.forEach(item => { item.hidden = false; });
       start.textContent = done ? '다시 하기' : '함께 따라 하기';
-      status.textContent = done ? `${items.length}단계를 모두 마쳤습니다. 내 아픔을 가장 잘 돌볼 수 있는 사람은 나입니다.` : idle;
+      status.textContent = done ? `${items.length}단계를 모두 마쳤어요. 내 아픔을 가장 잘 돌볼 수 있는 사람은 나예요.` : idle;
       if (done) cheer(figure);
       start.focus();
     };
@@ -413,7 +413,7 @@
       row.node.hidden = !match;
       if (match) shown += 1;
     }
-    count.textContent = shown ? `${shown}개 항목` : '맞는 항목이 없습니다.';
+    count.textContent = shown ? `${shown}개 항목` : '맞는 항목이 없어요.';
   };
   search.addEventListener('input', apply);
   const chips = choiceGroup('타임라인 분류', groups, picked => { current = picked; apply(); });
