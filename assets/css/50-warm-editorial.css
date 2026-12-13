@@ -1,0 +1,68 @@
+/* ==========================================================================
+   v19 · 따뜻한 편집 디자인(2026-12-13 사용자 요청: "색이 칙칙하고 촌스럽다", 클로드 홈페이지 같은 분위기).
+   맑은 아이보리 바탕 #fbf9f5, 진한 차콜 글자 #1c1a18, 테라코타 강조 #ac4c29 세 가지 색을 쓴다.
+   카드는 흰 면(#ffffff)에 얇은 선, 제목은 바탕체(고운바탕), 본문은 시스템 고딕.
+   글꼴은 모두 저장소 안에 있다(외부 글꼴 요청 없음). 색 토큰 원본은 00-base.css 맨 위 :root다.
+   ========================================================================== */
+:root{--font-display:"Seojae Batang","Gowun Batang","Noto Serif KR",ui-serif,Georgia,serif;--radius-card:16px;--radius-control:10px;--card-shadow:0 1px 2px rgba(28,26,24,.04);--accent-hover-line:color-mix(in srgb,var(--accent) 38%,var(--line))}
+::selection{background:var(--selection-bg);color:var(--ink)}
+body{color:var(--ink);background:var(--paper)}
+
+/* 제목은 바탕체: 품위 있게, 자간은 조금만 좁힌다 */
+.home-title,.summary-head h1,.lecture-section>h2,.lecture-section h3,.lecture-card h2,.home-main .lecture-grid>.topic-group,.site-header .brand-name,.figure-title,.bento>.today-line .today-key{font-family:var(--font-display);font-weight:700}
+.home-title{font-size:clamp(30px,2.2vw + 20px,42px);line-height:1.2;letter-spacing:-.02em;color:var(--ink)}
+.catalog-intro{color:var(--muted)}
+.summary-head h1{font-size:clamp(27px,1.8vw + 19px,38px);line-height:1.32;letter-spacing:-.02em}
+.lecture-section>h2{font-size:clamp(21px,.6vw + 18px,25px);letter-spacing:-.015em}
+.compact-lecture .lecture-section .detail-body h3{font-size:clamp(18px,.4vw + 16px,21px);line-height:1.45;letter-spacing:-.01em;margin-top:2.2em}
+.eyebrow{color:var(--accent);font-weight:600;letter-spacing:.08em}
+
+/* 머리줄: 바탕색이 비치는 얇은 띠 */
+.site-header{background:var(--header-bg);-webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px);border-bottom:1px solid var(--line);box-shadow:none}
+.site-header .brand-name,.site-brand{color:var(--ink);letter-spacing:-.01em}
+
+/* 링크: 강조색 글자에 옅은 밑줄 */
+.compact-lecture .detail-body a,.summary-page a:not([class]){color:var(--accent);text-decoration-color:color-mix(in srgb,var(--accent) 40%,transparent);text-decoration-thickness:1px}
+
+/* 홈 바로가기 타일 */
+.bento>.today-line{background:var(--surface);background-image:none;box-shadow:none;border:1px solid var(--line);border-radius:20px}
+.bento>.today-line .today-key{color:var(--ink);letter-spacing:-.01em;line-height:1.5}
+.bento-tile{background:var(--surface);box-shadow:none;border:1px solid var(--line);border-radius:var(--radius-card)}
+.bento-pick{background:var(--feature-surface)}
+@media(hover:hover) and (pointer:fine){.bento-tile:hover{background:var(--surface);border-color:var(--accent-hover-line)}.bento-tile:hover strong{color:var(--accent)}}
+
+/* 검색·주제 칩 */
+.search-panel{background:var(--surface);border:1px solid var(--line);border-radius:20px}
+.search-panel .search,.search{border-radius:12px}
+.filter-chips button{background:var(--surface);border-color:var(--line);color:var(--muted)}
+.filter-chips button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+
+/* 강의 카드: 흰 면, 얇은 선, 넉넉한 안쪽 여백 */
+.lecture,.home-main .lecture-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);box-shadow:var(--card-shadow)}
+.home-main .lecture-card{padding:20px 20px 16px}
+@media(min-width:720px){.home-main .lecture-card{padding:22px 24px 18px}}
+.lecture-card h2{font-size:clamp(18px,.3vw + 17px,20px);line-height:1.42;letter-spacing:-.01em;color:var(--ink)}
+.card-lead{color:var(--muted)}
+.lecture .meta .creator{color:var(--ink)}
+.tags span,.tag,.lecture .tags span{background:var(--tint);color:var(--on-accent-container);border-radius:999px}
+@media(hover:hover) and (pointer:fine){.lecture:hover,.home-main .lecture-card:hover{border-color:var(--accent-hover-line);box-shadow:0 6px 22px rgba(28,26,24,.06);transform:none}.lecture-card:hover h2 a{color:var(--accent)}}
+
+/* 주제 제목: 바탕체로 조금 크게, 편 수는 강조색 */
+.home-main .lecture-grid>.topic-group{font-size:clamp(20px,.5vw + 18px,23px);letter-spacing:-.01em;margin-top:var(--space-12);border-bottom-color:var(--line)}
+.home-main .lecture-grid>.topic-group:first-child{margin-top:var(--space-4)}
+.home-main .lecture-grid>.topic-group small{font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--accent);font-weight:600}
+
+/* 버튼: 먹색 바탕, 둥근 모서리 */
+.btn{border-radius:var(--radius-control);background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.secondary{border-radius:var(--radius-control);background:var(--surface)}
+
+/* 강의 읽기 화면 */
+.compact-lecture .reading-nav a[aria-current="location"]{background:var(--ink);color:var(--paper)}
+.compact-lecture .intro-points{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:none}
+.compact-lecture .detail-body mark{background:linear-gradient(transparent 58%,var(--tint) 58%);color:inherit;padding:0 1px}
+.session-list a,.session-list .session-row{background:var(--surface);border-radius:12px}
+@media(hover:hover) and (pointer:fine){.session-list a:hover{border-color:var(--accent-hover-line);background:var(--surface)}}
+.lecture-figure{background:var(--surface);border-radius:20px}
+.figure-items>li{background:var(--paper)}
+.figure-tree .figure-root{background:var(--ink);color:var(--paper)}
+.site-footer{border-top:1px solid var(--line)}

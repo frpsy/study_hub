@@ -28,7 +28,7 @@ test('one fixed light theme ignores the system dark setting',async({browser})=>{
       await expect(page.locator('html')).not.toHaveAttribute('data-theme',/./);
       await expect(page.locator('[data-theme-choice]')).toHaveCount(0);
       const bg=await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor);
-      expect(bg).toBe('rgb(249, 246, 240)');
+      expect(bg).toBe('rgb(251, 249, 245)');
       const widths=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
       expect(widths).toBeLessThanOrEqual(1);
     }
