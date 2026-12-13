@@ -9,7 +9,7 @@ const path=require('node:path');
 
 const ROOT=path.resolve(__dirname,'..');
 const lectures=require('../lectures.json');
-const FIXTURES=['QmOF0crdyRU','MdDj5RZkMB4']; // 대표 이미지 있는 강의, 상세 요약이 가장 긴 강의
+const FIXTURES=['two-stages-meditation','MdDj5RZkMB4']; // 대표 이미지 있는 강의, 상세 요약이 가장 긴 강의
 const PAGES=[{name:'home',url:'/index.html'},...FIXTURES.map(id=>({name:id,url:`/lectures/${id}.html`}))];
 const FOLD={width:390,height:844};
 
