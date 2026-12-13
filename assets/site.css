@@ -1532,6 +1532,12 @@ html.header-hidden .dock{opacity:0;pointer-events:none}
 /* 블로그처럼 읽기(2026-12-13 사용자 요청): 상세 요약 문단은 한 줄 36자 안팎, 줄 사이와 문단 사이를 넉넉히 둔다. */
 .compact-lecture .lecture-section .detail-body>p{max-inline-size:36em;line-height:1.9;margin-block:0 1.15em;text-wrap:wrap}
 .compact-lecture .lecture-section .detail-body h3+p{font-weight:500}
+
+/* v18 홈 주제별 묶음: 목록을 주제 제목 아래로 나눠 블로그 분류처럼 읽힌다. 주제별 보기에서만 보인다. */
+.home-main .lecture-grid>.topic-group{grid-column:1/-1;display:flex;align-items:baseline;gap:var(--space-2);margin:var(--space-8) 0 0;padding:0 0 var(--space-2);border-bottom:1px solid var(--line);font-family:var(--font-display);font-size:1.125rem;font-weight:700;line-height:1.4;color:var(--ink);letter-spacing:-.01em}
+.home-main .lecture-grid>.topic-group:first-child{margin-top:var(--space-2)}
+.home-main .lecture-grid>.topic-group small{font-size:.8125rem;font-weight:500;color:var(--muted)}
+.home-main .lecture-grid>.topic-group[hidden]{display:none}
 /* ==========================================================================
    도식·타임라인 상호작용 (assets/lecture-interactive.js). 스크립트가 만든 조작부만 꾸민다.
    ========================================================================== */

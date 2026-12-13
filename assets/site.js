@@ -218,6 +218,7 @@
         try{history.replaceState(history.state,'',url.href)}catch{}
       }
       chips.forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.value||'')===topic)));
+      target.dispatchEvent(new CustomEvent('catalog-filtered',{bubbles:true}));
     };
     const fromURL=()=>{
       const params=new URLSearchParams(location.search);
@@ -282,30 +283,53 @@
   document.querySelectorAll('.catalog-sort').forEach(select=>{
     const list=document.getElementById('lecture-list');if(!list)return;
     const cards=[...list.children].filter(el=>el.matches('[data-video-id],[data-kind]'));
-    const original=new Map(cards.map((card,index)=>[card,index]));
+    const groups=[...list.querySelectorAll('.topic-group')];
+    // 등록부 순서(data-order)가 기준이다. 화면에 놓인 순서는 주제별 묶음이라 기준으로 쓰지 않는다.
+    const original=new Map(cards.map((card,index)=>[card,card.dataset.order===undefined?1e6+index:Number(card.dataset.order)]));
     const modes=new Set([...select.options].map(option=>option.value));
+    const fallback=select.options[0]?.value||'latest';
     const stamp=(card,key)=>{const value=Date.parse(card.dataset[key]||'');return Number.isNaN(value)?-Infinity:value};
     const views=card=>{const raw=card.dataset.views;const value=raw===undefined||raw===''?NaN:Number(raw);return Number.isNaN(value)?-Infinity:value};
     const note=document.getElementById('views-note');
+    const byValue=value=>(a,b)=>value(b)-value(a)||original.get(a)-original.get(b);
+    // 주제 제목은 주제별 보기에서, 보이는 강의가 있는 묶음이 둘 이상일 때만 보인다.
+    const showGroups=()=>{
+      const grouped=list.dataset.sortMode==='topic';
+      const visible=groups.map(group=>cards.some(card=>!card.hidden&&card.dataset.topic===group.dataset.topicGroup));
+      const several=visible.filter(Boolean).length>1;
+      groups.forEach((group,index)=>{group.hidden=!(grouped&&several&&visible[index])});
+    };
     const apply=(mode,save)=>{
-      if(!modes.has(mode))mode='latest';
-      const key=mode==='added'?'added':'date';
-      const value=mode==='views'?views:card=>stamp(card,key);
-      // 같은 값이면 등록 순서(최신순)를 유지하고, 값이 없는 자료는 맨 뒤로 보낸다.
-      [...cards].sort((a,b)=>value(b)-value(a)||original.get(a)-original.get(b)).forEach(card=>list.appendChild(card));
+      if(!modes.has(mode))mode=fallback;
+      if(mode==='topic'){
+        const latest=byValue(card=>stamp(card,'date'));
+        const placed=new Set();
+        groups.forEach(group=>{
+          list.appendChild(group);
+          cards.filter(card=>card.dataset.topic===group.dataset.topicGroup).sort(latest).forEach(card=>{list.appendChild(card);placed.add(card)});
+        });
+        cards.filter(card=>!placed.has(card)).sort(latest).forEach(card=>list.appendChild(card));
+      }else{
+        const key=mode==='added'?'added':'date';
+        const value=mode==='views'?views:card=>stamp(card,key);
+        // 같은 값이면 등록 순서(최신순)를 유지하고, 값이 없는 자료는 맨 뒤로 보낸다.
+        [...cards].sort(byValue(value)).forEach(card=>list.appendChild(card));
+      }
       list.dataset.sortMode=mode;
+      showGroups();
       if(note)note.hidden=mode!=='views';
       select.value=mode;
       if(save){
         try{localStorage.setItem('study-hub-sort',mode)}catch{}
         const url=new URL(location.href);
-        if(mode==='latest')url.searchParams.delete('sort');else url.searchParams.set('sort',mode);
+        if(mode===fallback)url.searchParams.delete('sort');else url.searchParams.set('sort',mode);
         try{history.replaceState(history.state,'',url.href)}catch{}
       }
     };
-    const saved=()=>{let mode=new URLSearchParams(location.search).get('sort');if(!mode){try{mode=localStorage.getItem('study-hub-sort')}catch{}}return mode||'latest'};
+    const saved=()=>{let mode=new URLSearchParams(location.search).get('sort');if(!mode){try{mode=localStorage.getItem('study-hub-sort')}catch{}}return mode||fallback};
     select.hidden=false;
     select.addEventListener('change',()=>apply(select.value,true));
+    document.addEventListener('catalog-filtered',showGroups);
     apply(saved(),false);
     window.addEventListener('pageshow',()=>apply(saved(),false));
   });
