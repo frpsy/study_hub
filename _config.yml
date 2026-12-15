@@ -1,0 +1,26 @@
+# Only the reader edition is published. Keep the source catalog for editing.
+exclude:
+  - index.html
+  - lectures
+  - lectures.json
+  - search-index.json
+  - materials.json
+  - authors
+  - transcripts
+  - data
+  - drafts
+  - docs
+  - scripts
+  - tests
+  - study-audits
+  - caption-queue
+  - offline.html
+  - sw.js
+  - INDEX.md
+  - README.md
+  - AGENTS.md
+  - CLAUDE.md
+  - assets/lectures
+  - assets/slides
+  - assets/amygdala-lecture
+  - assets/meditation-comparison

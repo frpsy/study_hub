@@ -1,0 +1,47 @@
+@font-face {
+  font-family: Pretendard;
+  src: url(fonts/pretendard-variable-subset.woff2) format("woff2");
+  font-display: swap;
+}
+:root { color-scheme: light dark; --paper: #fcfcfa; --ink: #202221; --muted: #585e5b; --line: #dedfdb; --link: #176350; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #161817; --ink: #f6f6f4; --muted: #b4bcb8; --line: #383e3b; --link: #89d9bd; }
+}
+body {
+  margin: auto;
+  padding: 0 20px 80px;
+  max-width: 680px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.75 Pretendard, system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  letter-spacing: -.015em;
+}
+header { display: flex; justify-content: space-between; padding: 22px 0; margin-bottom: 28px; font-size: .95rem; }
+header a, nav a { color: inherit; text-decoration: none; }
+header a { font-weight: 700; }
+h1, h2, h3, strong { line-height: 1.35; letter-spacing: -.035em; }
+h1 { margin: 12px 0; font-size: clamp(2.1rem, 7vw, 3rem); }
+h2 { margin: 48px 0 16px; font-size: 1.5rem; }
+h3 { margin: 36px 0 12px; font-size: 1.23rem; scroll-margin: 24px; }
+a, summary { color: var(--link); text-underline-offset: 4px; }
+span, small { color: var(--muted); }
+nav { margin-top: 28px; }
+nav a { display: block; padding: 22px 0; border-top: 1px solid var(--line); }
+nav strong { display: block; font-size: 1.32rem; margin-bottom: 6px; }
+nav strong::after { content: '›'; float: right; color: var(--muted); }
+nav a:hover strong { color: var(--link); }
+nav span { font-size: 1rem; line-height: 1.55; display: block; }
+.lead { font-size: 1.25rem; line-height: 1.55; }
+ul, ol { padding-left: 1.3em; }
+li { margin-block: 10px; }
+li span { color: inherit; }
+.point-label { display: block; }
+details, footer { border-top: 1px solid var(--line); }
+summary, footer { padding: 15px 0; cursor: pointer; }
+aside, .times { margin-top: 32px; }
+mark { background: transparent; color: inherit; font-weight: 650; }
+.times a { display: flex; gap: 12px; padding: 9px 0; text-decoration: none; }
+time { font-variant-numeric: tabular-nums; min-width: 4em; }
+#progress { position: fixed; inset: 0 0 auto; height: 3px; background: var(--link); transform-origin: left; transform: scaleX(0); }
