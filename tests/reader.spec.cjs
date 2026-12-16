@@ -63,7 +63,7 @@ test('find, save and revisit a lesson with large text', async ({page}) => {
   await expect(page.locator('figure').first()).toBeVisible();
   await page.locator('.jump a[href="#practice"]').click();
   await expect(page.locator('#practice')).toBeInViewport();
-  await page.locator('.jump a[href="#timeline"]').click();
+  await page.locator('.jump a[href="#lecture-comment"]').click();
   await expect(page.locator('#timeline time').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
@@ -87,4 +87,26 @@ test('copy every lesson as chronological YouTube chapters', async ({page}) => {
     expect(stamps).toEqual([...new Set(stamps)].sort((a,b) => a-b));
     expect(text.length).toBeLessThan(10000);
   }
+});
+
+test('reader rail, disclosure, and back to top on a phone', async ({page}) => {
+  await page.setViewportSize({width: 393, height: 852});
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.goto(origin + '/index.html');
+  await page.locator('nav a').first().click();
+  await page.addStyleTag({content: ':root { --safe-top: 59px }'});
+  const top = page.getByRole('button', {name: '맨 위로 가기'});
+  await expect(top).toBeHidden();
+  await page.locator('#detail-3').evaluate(el => el.scrollIntoView());
+  await expect(top).toBeVisible();
+  expect(await page.locator('#progress').boundingBox()).toMatchObject({x:0, y:59, width:393});
+  const fraction = () => page.locator('#progress').evaluate(el => Number(el.style.getPropertyValue('--fraction')));
+  await expect.poll(fraction).toBeGreaterThan(0);
+  const before = await fraction();
+  await page.locator('#timeline').evaluate(el => { el.open = true; });
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  expect(await fraction()).toBeCloseTo(before);
+  await top.click();
+  await expect(top).toBeHidden();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });

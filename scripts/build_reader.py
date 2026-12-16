@@ -39,15 +39,16 @@ def apply_book(records):
 def page(title, body, base='', description='김주환의 마음근력 강의'):
     return f"""<!doctype html>
 <html lang="ko"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{escape(title)} · 내면의 서재</title>
 <meta name="description" content="{escape(description)}">
 <link rel="icon" href="{base}assets/icon.svg">
 <link rel="manifest" href="{base}manifest.webmanifest">
 <link rel="stylesheet" href="{base}assets/reader.css">
 <script defer src="{base}assets/reader.js"></script></head>
-<body><header><a href="{base}index.html">내면의 서재</a></header>
-<main>{body}</main></body></html>"""
+<body><header tabindex="-1"><a href="{base}index.html">내면의 서재</a></header>
+<main>{body}</main>
+<button id="back-top" aria-label="맨 위로 가기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11.5 12 4.5 19 11.5M12 5v15"/></svg></button></body></html>"""
 
 
 def timeline(text, video):
@@ -90,22 +91,22 @@ def lecture(row, record):
     position = order.index(key)
     neighbors = ''.join(f'<a href="{order[i]}.html">{label} · {LESSONS[order[i]][0]}</a>'
                         for i, label in [(position-1, '이전'), (position+1, '다음')] if 0 <= i < len(order))
-    body = f"""<div id="progress"></div>
+    body = f"""<div class="reading-edge" aria-hidden="true"><div id="progress"></div></div>
 <div class="tools"><a href="../index.html">‹ 강의 목록</a><button data-save="{key}" aria-label="좋아요" aria-pressed="false">{HEART}</button></div>
 <div class="chapter c{position}"><i aria-hidden="true"></i><div><small>김주환 · 읽기 {reading_minutes(record)}분</small><h1>{name}</h1></div></div>
 <h2 class="question">{question}</h2><p class="lead">{lead}</p>
 <a class="video" href="{escape(video)}">▶ 원본 영상 · {title}</a>
-<div class="jump"><a href="#lecture-overview">요약</a><a href="#lecture-detail">본문</a><a href="#practice">실천</a><a href="#timeline">영상 구간</a></div>
+<div class="jump"><a href="#lecture-overview">요약</a><a href="#lecture-detail">본문</a><a href="#practice">실천</a><a href="#lecture-comment">영상 구간</a></div>
 <section id="lecture-overview"><h2 id="overview">핵심 요약</h2><ul>{summary}</ul></section>
 <section id="lecture-detail"><h2>상세 요약</h2>
-<details><summary>목차</summary><ol>{''.join(toc)}</ol></details>{''.join(paragraphs)}</section>
+<details id="outline"><summary>목차</summary><ol>{''.join(toc)}</ol></details>{''.join(paragraphs)}</section>
 <aside id="practice"><strong>오늘의 연습</strong><p>{exercise}</p><a href="#detail-{target}">관련 내용 다시 읽기 ↑</a></aside>
 <section id="lecture-comment"><span id="lecture-sessions"></span>
 <button id="copy-times" aria-label="유튜브 댓글용 타임스탬프 복사" title="타임스탬프 복사">{COPY}</button>
 <div id="copy-status" role="status"></div><textarea hidden readonly aria-label="복사할 타임스탬프"></textarea><details class="times" id="timeline">
 <summary>타임스탬프</summary>{timeline(record['timeline'], video)}</details></section>
 <details id="lecture-sources"><summary>출처</summary><ul>{sources}</ul></details>
-<footer>{neighbors}</footer><a href="../index.html">강의 목록으로</a><a class="top" href="#lecture-detail">목차 ↑</a>"""
+<footer>{neighbors}</footer><a href="../index.html">강의 목록으로</a><a class="top" href="#outline">목차 ↑</a>"""
     return page(row['title'], body, '../', lead)
 
 

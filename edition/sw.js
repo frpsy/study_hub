@@ -5,7 +5,7 @@ layout: null
 const lectures = ["lectures/mind-muscle-health-20240403.html", "lectures/hw4_kLaHOMg.html", "lectures/ENm40KZM1_g.html", "lectures/vNqK0GhTP6s.html", "lectures/ZCty0wvogDo.html", "lectures/2VTv6WW8Kn8.html", "lectures/kLizfh-5vuE.html"];
 const files = ['./', 'index.html', 'assets/reader.css', 'assets/reader.js',
   'assets/fonts/pretendard-variable-subset.woff2', ...lectures];
-const cacheName = 'study-home-static-reader-v3';
+const cacheName = 'study-home-static-reader-v4';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
 });
