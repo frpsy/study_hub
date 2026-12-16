@@ -412,3 +412,35 @@ html[data-size=large] { --body-size: 1.27rem; }
   .jump a { font-size: .875rem; padding-inline: 1px; }
   #lecture-overview { padding: 16px; }
 }
+
+/* Search excerpts and feedback */
+#found { margin-right: auto; font-size: .85rem; color: var(--muted); }
+.snippet { display: block; font-size: .91rem; line-height: 1.6; margin: 4px 0 0; color: var(--muted); font-weight: 400; }
+.snippet mark { background: var(--warm); color: var(--ink); border-radius: 3px; }
+#lecture-detail p[id]:target { box-shadow: -4px 0 var(--paper), -7px 0 var(--link); }
+.matches a { line-height: 1.55; font-weight: 600; }
+.undo {
+  position: fixed;
+  inset: auto 16px calc(var(--dock-height) + 10px);
+  margin: auto;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 4px 16px;
+  background: var(--ink);
+  border-radius: 15px;
+  z-index: 5;
+  box-shadow: 0 4px 14px #15261e22;
+}
+.undo span, .undo button { color: var(--paper); font-size: .9rem; }
+.undo button { background: transparent; border: none; text-decoration: underline; text-underline-offset: 4px; flex: none; }
+header #back-top { position: static; margin-left: auto; background: var(--soft); color: var(--link); opacity: 1; border: none; box-shadow: none; }
+@media (max-width: 360px) {
+  header { gap: 4px; }
+  header a { font-size: 1rem; }
+  #contents { padding-inline: 8px; }
+  #saved { padding-inline: 8px; }
+  #query { padding-inline: 8px; }
+}

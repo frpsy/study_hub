@@ -64,8 +64,8 @@ def navigation(base, rows):
     return f"""
 <div class="dock" role="navigation" aria-label="하단 메뉴">{''.join(controls)}</div>
 <dialog id="panel" aria-labelledby="panel-title">
-<div class="panel-header"><div class="tools"><h2 id="panel-title"></h2><button id="dismiss" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-<input hidden type="search" id="find" aria-label="강의와 소제목 검색" placeholder="강의명이나 소제목 검색">
+<div class="panel-header"><div class="tools"><h2 id="panel-title"></h2><small id="found" role="status"></small><button id="dismiss" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<input hidden type="search" id="find" enterkeyhint="search" aria-label="강의와 본문 검색" placeholder="제목, 소제목, 본문 검색">
 </div>
 <ol id="chapters" hidden></ol>
 <div id="preferences" hidden>
@@ -131,10 +131,11 @@ def lecture(rows, row, record):
         heading = escape(titles[index - 1])
         toc.append(f'<li><a href="#detail-{index}">{heading}</a></li>')
         paragraphs.append(f'<h3 id="detail-{index}">{heading}</h3>')
-        for paragraph in section['p']:
+        for number, paragraph in enumerate(section['p'], 1):
             if isinstance(paragraph, dict) and 'image' in paragraph:
                 continue
-            paragraphs.append(block_html(paragraph, section.get('highlight')))
+            html = block_html(paragraph, section.get('highlight'))
+            paragraphs.append(html.replace('<p>', f'<p id="passage-{index}-{number}">', 1))
         if section.get('figure'):
             paragraphs.append(figure_html(section['figure'], index, video))
         paragraphs.append(case_html(section))
@@ -166,6 +167,8 @@ def pages():
     rows = {row['id']: row for row in json.loads((ROOT / 'lectures.json').read_text())}
     records = json.loads((ROOT / 'data/lecture_compact.json').read_text())
     apply_book(records)
+    index = {key: [section['p'] for section in records[key]['detail']] for key in LESSONS}
+    yield 'reader-index.json', json.dumps(index, ensure_ascii=False, indent=1)
     links = []
     for key, (name, lead) in LESSONS.items():
         row = rows[key]
@@ -192,8 +195,9 @@ def pages():
 <section id="library"><div class="tools"><h2>강의 목록 <small id="count" role="status"></small></h2>
 <details class="map"><summary>추천 순서</summary><div><strong>사랑과 존중으로 가는 두 길</strong>
 {track(keys[1:4])}{track(keys[4:])}</div></details></div>
-<div class="tools filters"><input id="query" type="search" aria-label="강의 검색" placeholder="제목, 질문, 소제목 검색">
+<div class="tools filters"><input id="query" enterkeyhint="search" type="search" aria-label="강의 검색" placeholder="제목, 소제목, 본문 검색">
 <button id="saved" aria-label="좋아요한 강의만 보기" aria-pressed="false">{HEART} 좋아요</button></div>
+<div class="undo" hidden><span role="status"></span><button>되돌리기</button></div>
 <p id="empty" role="status" hidden>조건에 맞는 강의가 없어요. <button id="reset">전체 보기</button></p>
 <nav aria-label="강의 목록">{''.join(links)}</nav></section>""")
     yield '404.html', page(rows, '강의 안내', '<h1>강의가 정리됐어요</h1><a href="/study_hub/">마음근력 강의 보기</a>', '/study_hub/')

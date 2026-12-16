@@ -1,4 +1,5 @@
 const normalize = text => text.normalize('NFC').toLowerCase().replace(/\s/g, '');
+let returningToTop = false;
 const progress = document.querySelector('#progress');
 const resume = document.querySelector('#resume');
 const root = new URL('../', document.currentScript.src);
@@ -34,6 +35,10 @@ if (progress) {
       anchors[index]?.setAttribute('aria-current', 'location');
       current = index;
     }
+    if (returningToTop) {
+      if (offset === 0) returningToTop = false;
+      return;
+    }
     const section = targets[index];
     if (!headings.includes(section)) return;
     if (section && previousSection !== section) {
@@ -49,11 +54,19 @@ if (progress) {
 } else if (resume) {
   addEventListener('pageshow', refreshResume);
   document.querySelector('#clear-resume')?.addEventListener('click', () => {
-    for (const key of ['reader-position', 'study-hub-resume']) {
+    const keys = ['reader-position', 'study-hub-resume'];
+    const saved = keys.map(key => readSetting(key));
+    for (const key of keys) {
       try { localStorage.removeItem(key); } catch {}
     }
     resume.hidden = true;
-    document.querySelector('#query').focus({preventScroll:true});
+    offerUndo('이어 읽기를 지웠습니다', () => {
+      keys.forEach((key, index) => {
+        if (saved[index]) writeSetting(key, saved[index]);
+      });
+      refreshResume();
+      resume.focus({preventScroll:true});
+    });
   });
 }
 function refreshResume() {
@@ -66,17 +79,17 @@ function refreshResume() {
       position = 'lectures/' + previous.id + '.html#' + previous.anchor;
     }
     const saved = new URL(position, root);
-    const chapter = [...document.querySelectorAll('#results a')].find(a => a.href === saved.href);
+    const chapter = [...document.querySelectorAll('#results a')].find(a => (a.dataset.original || a.href) === saved.href);
     const labels = {
       '#lecture-overview': '핵심 요약', '#lecture-detail': '상세 요약',
       '#lecture-comment': '타임스탬프', '#lecture-sources': '강의 자료'
     };
-    const title = saved.hash && (chapter?.textContent || labels[saved.hash]);
+    const title = saved.hash && (chapter?.dataset.title || chapter?.textContent || labels[saved.hash]);
     const link = [...document.querySelectorAll('article > a')].find(item => item.origin === saved.origin && item.pathname === saved.pathname);
     if (link && title) {
       resume.href = saved.href;
       const name = link.querySelector('strong').textContent;
-      const sections = chapter?.parentElement.querySelectorAll('a[href*="#detail-"]');
+      const sections = chapter?.parentElement.querySelectorAll('a + a');
       const index = sections ? [...sections].indexOf(chapter) + 1 : 0;
       resume.querySelector('b').textContent = index ? name + ' · ' + index + ' / ' + sections.length : name;
       resume.querySelector('strong').textContent = title;
@@ -94,18 +107,87 @@ function writeSetting(key, value) {
 const query = document.querySelector('#query');
 const savedOnly = document.querySelector('#saved');
 const cards = [...document.querySelectorAll('article[data-key]')];
+// The full text is fetched once on demand. Title and heading search also work without it.
+const indexUrl = new URL('reader-index.json', root);
+indexUrl.search = new URL(document.currentScript.src).search;
+let passages, loading, searchFailed = false;
+function loadPassages() {
+  if (passages || loading || searchFailed) return;
+  loading = fetch(indexUrl).then(response => {
+    if (!response.ok) throw new Error();
+    return response.json();
+  }).then(data => { passages = data; }).catch(() => { searchFailed = true; }).finally(() => {
+    loading = null;
+    if (query?.value) filterLessons();
+    if (panel.open && panel.dataset.mode === 'search') showResults();
+  });
+}
+addEventListener('online', () => {
+  if (searchFailed) {
+    searchFailed = false;
+    loadPassages();
+  }
+});
+const lessons = [...document.querySelectorAll('#results li')].map(item => {
+  const [link, ...parts] = item.querySelectorAll('a');
+  const sections = parts.map(part => ({part, title: part.textContent, href: part.href}));
+  return {item, sections, key: item.dataset.lesson, text: normalize(link.textContent + item.dataset.terms)};
+});
+
+function searchLesson(lesson, term) {
+  const hits = [];
+  if (!term) return {visible:true, hits};
+  lesson.sections.forEach(({title, href}, i) => {
+    if (normalize(title).includes(term)) {
+      hits.push({i, title, href});
+      return;
+    }
+    const paragraphs = passages?.[lesson.key]?.[i] || [];
+    const j = paragraphs.findIndex(text => normalize(text).includes(term));
+    if (j < 0) return;
+    const text = paragraphs[j];
+    const start = normalize(text).indexOf(term);
+    const positions = [...text.matchAll(/\S/g)].map(m => m.index);
+    const left = positions[start];
+    const right = positions[start + term.length - 1] + 1;
+    const url = new URL(href);
+    url.hash = 'passage-' + (i + 1) + '-' + (j + 1);
+    hits.push({i, title, href:url.href, text, left, right});
+  });
+  return {visible: lesson.text.includes(term) || hits.length > 0, hits};
+}
+function renderHit(link, hit) {
+  link.href = hit.href;
+  link.textContent = hit.title;
+  if (!hit.text) return;
+  const {text, left, right} = hit;
+  const snippet = document.createElement('span');
+  snippet.className = 'snippet';
+  const mark = document.createElement('mark');
+  mark.textContent = text.slice(left, right);
+  snippet.append((left > 18 ? '…' : '') + text.slice(Math.max(0, left - 18), left),
+    mark, text.slice(right, right + 26) + (right + 26 < text.length ? '…' : ''));
+  link.append(snippet);
+}
+function resultCount(count, term) {
+  if (term && loading) return '본문 검색 중';
+  return count + '개' + (term && searchFailed ? ' · 본문 제외' : '');
+}
+
 function filterLessons() {
   if (!query) return;
   const term = normalize(query.value);
+  if (!term && !document.querySelector('#panel').open) searchFailed = false;
+  if (term) loadPassages();
   const only = savedOnly.getAttribute('aria-pressed') === 'true';
-  for (const card of cards) {
+  for (const lesson of lessons) {
+    const card = cards.find(node => node.dataset.key === lesson.key);
     const link = card.querySelector('a');
-    const match = normalize(link.textContent + card.dataset.terms).includes(term);
-    card.hidden = !match || (only && !card.querySelector('[aria-pressed=true]'));
-    const parts = document.querySelector(`[data-lesson="${card.dataset.key}"]`).querySelectorAll('a + a');
-    const hits = term && !card.hidden ? [...parts].filter(a => normalize(a.textContent).includes(term)) : [];
+    const {visible, hits} = searchLesson(lesson, term);
+    card.hidden = !visible || (only && !card.querySelector('[aria-pressed=true]'));
+    hits.sort((a, b) => Boolean(a.text) - Boolean(b.text));
     const destination = new URL(link.href);
-    destination.hash = hits[0]?.hash || '';
+    destination.hash = hits.length && !lesson.text.includes(term) ? new URL(hits[0].href).hash : '';
     link.href = destination.href;
     card.querySelector('.matches')?.remove();
     if (hits.length) {
@@ -113,8 +195,7 @@ function filterLessons() {
       matches.className = 'matches';
       for (const part of hits) {
         const jump = document.createElement('a');
-        jump.textContent = part.textContent + ' ↗';
-        jump.href = part.href;
+        renderHit(jump, part);
         matches.append(jump);
       }
       card.append(matches);
@@ -122,11 +203,24 @@ function filterLessons() {
   }
   const count = cards.filter(card => !card.hidden).length;
   const counter = document.querySelector('#count');
-  if (counter) counter.textContent = count + '개';
-  document.querySelector('#empty').hidden = count > 0;
+  if (counter) counter.textContent = resultCount(count, term);
+  document.querySelector('#empty').hidden = count > 0 || Boolean(term && loading);
   const filters = {term: query.value, only};
   try { history.replaceState({...history.state, filters}, ''); } catch {}
   try { sessionStorage.setItem('reader-list', JSON.stringify(filters)); } catch {}
+}
+const undo = document.querySelector('.undo');
+let undoTimer;
+function offerUndo(message, restore) {
+  if (!undo) return;
+  clearTimeout(undoTimer);
+  undo.hidden = false;
+  undo.querySelector('span').textContent = message;
+  undo.querySelector('button').onclick = () => {
+    undo.hidden = true;
+    restore();
+  };
+  undoTimer = setTimeout(() => { undo.hidden = true; }, 7000);
 }
 function updateSave(button, active) {
   button.setAttribute('aria-pressed', String(active));
@@ -137,8 +231,17 @@ for (const button of buttons) {
   button.onclick = () => {
     const active = button.getAttribute('aria-pressed') !== 'true';
     updateSave(button, active);
-    writeSetting('reader-save-' + button.dataset.save, String(active));
+    const key = 'reader-save-' + button.dataset.save;
+    writeSetting(key, String(active));
     filterLessons();
+    if (!active && savedOnly?.getAttribute('aria-pressed') === 'true') {
+      offerUndo('좋아요를 취소했습니다', () => {
+        updateSave(button, true);
+        writeSetting(key, 'true');
+        filterLessons();
+        button.focus();
+      });
+    }
   };
 }
 addEventListener('pageshow', () => {
@@ -232,14 +335,24 @@ if (copyTimes) {
 }
 
 const backTop = document.querySelector('#back-top');
+function positionTopButton() {
+  const header = document.querySelector('header');
+  if (document.documentElement.classList.contains('hide-header')) document.body.append(backTop);
+  else header.insertBefore(backTop, header.lastElementChild);
+}
+positionTopButton();
 function updateTopButton() {
   backTop.hidden = scrollY < innerHeight * 0.85;
 }
 backTop.onclick = () => {
   document.querySelector('header').focus({preventScroll: true});
   if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+  returningToTop = true;
   scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
 };
+for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'scrollend']) {
+  addEventListener(type, () => { returningToTop = false; }, {passive:true});
+}
 addEventListener('scroll', updateTopButton, {passive: true});
 addEventListener('resize', updateTopButton);
 addEventListener('pageshow', updateTopButton);
@@ -256,17 +369,27 @@ dock.querySelector(progress ? '[data-panel=lessons]' : '[data-panel=home]').setA
 
 function showResults() {
   const term = normalize(find.value);
+  if (term) loadPassages();
   const likes = panel.dataset.mode === 'likes';
   let count = 0;
-  for (const item of results.children) {
-    const [lesson, ...parts] = item.querySelectorAll('a');
-    for (const part of parts) part.hidden = !term || !normalize(part.textContent).includes(term);
-    item.hidden = likes
-      ? readSetting('reader-save-' + item.dataset.lesson) !== 'true'
-      : !normalize(lesson.textContent + item.dataset.terms).includes(term) && parts.every(part => part.hidden);
+  for (const lesson of lessons) {
+    const {item, sections, key} = lesson;
+    const {visible, hits} = searchLesson(lesson, term);
+    for (const [i, {part, title, href}] of sections.entries()) {
+      const hit = hits.find(match => match.i === i);
+      part.hidden = !hit;
+      if (hit) {
+        part.dataset.original = href;
+        part.dataset.title = title;
+        renderHit(part, hit);
+      }
+    }
+    item.hidden = likes ? readSetting('reader-save-' + key) !== 'true' : !visible;
     if (!item.hidden) count++;
   }
-  empty.hidden = count > 0;
+  const found = document.querySelector('#found');
+  if (found) found.textContent = resultCount(count, term);
+  empty.hidden = count > 0 || Boolean(term && loading);
   empty.textContent = likes ? '하트를 누른 강의가 여기에 표시됩니다.' : '검색 결과가 없습니다.';
 }
 // Mobile keyboards resize the visible viewport independently of the layout viewport.
@@ -278,6 +401,9 @@ function syncSearchViewport() {
 }
 visibleViewport?.addEventListener('resize', syncSearchViewport);
 visibleViewport?.addEventListener('scroll', syncSearchViewport);
+find.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing) find.blur();
+});
 find.addEventListener('input', () => {
   showResults();
   panel.scrollTop = 0;
@@ -288,8 +414,10 @@ function openPanel(mode, title) {
   preferences.hidden = mode !== 'settings';
   document.querySelector('#chapters')?.toggleAttribute('hidden', mode !== 'contents');
   results.hidden = ['settings', 'contents'].includes(mode);
+  document.querySelector('#found')?.toggleAttribute('hidden', results.hidden);
   find.hidden = mode !== 'search';
   find.value = '';
+  if (mode === 'search') searchFailed = false;
   empty.hidden = true;
   if (!results.hidden) showResults();
   panel.showModal();
@@ -312,7 +440,18 @@ for (const button of dock.querySelectorAll('button')) {
 document.querySelector('#contents')?.addEventListener('click', () => openPanel('contents', '강의 목차'));
 const sizes = document.querySelectorAll('button[data-size]');
 function setSize(size) {
-  document.documentElement.dataset.size = size;
+  if (document.documentElement.dataset.size !== size) {
+    const edge = document.querySelector('.reading-edge').offsetHeight;
+    const anchor = progress && [...document.querySelectorAll('#lecture-detail > *, #practice, #lecture-comment, #lecture-sources')]
+      .find(node => node.getBoundingClientRect().bottom > edge);
+    const before = anchor && anchor.getBoundingClientRect();
+    document.documentElement.dataset.size = size;
+    if (anchor && before.top < innerHeight && scrollY > 0) {
+      const after = anchor.getBoundingClientRect();
+      const ratio = Math.max(0, (edge - before.top) / Math.max(before.height, 1));
+      scrollBy(0, after.top - before.top + ratio * (after.height - before.height));
+    }
+  }
   for (const button of sizes) button.setAttribute('aria-pressed', String(button.dataset.size === size));
 }
 for (const button of sizes) button.onclick = () => {
@@ -347,6 +486,7 @@ for (const bar of ['header', 'dock']) {
   const apply = hidden => {
     document.documentElement.classList.toggle('hide-' + bar, hidden);
     control.checked = !hidden;
+    if (bar === 'header') positionTopButton();
   };
   control.onchange = () => {
     apply(!control.checked);

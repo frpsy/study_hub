@@ -14,15 +14,15 @@ layout: null
   document.documentElement.classList.toggle('hide-' + bar, localStorage.getItem('reader-hide-' + bar) === 'true');
 } } catch {}</script>
 <link rel="preload" href="/study_hub/assets/fonts/pretendard-variable-subset.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/study_hub/assets/reader.css?v=2bef4107b65f">
-<script defer src="/study_hub/assets/reader.js?v=2bef4107b65f"></script></head>
+<link rel="stylesheet" href="/study_hub/assets/reader.css?v=0dffa53e1460">
+<script defer src="/study_hub/assets/reader.js?v=0dffa53e1460"></script></head>
 <body><div class="reading-edge"><header tabindex="-1"><a href="/study_hub/index.html">내면의 서재</a></header></div>
 <main><h1>강의가 정리됐어요</h1><a href="/study_hub/">마음근력 강의 보기</a></main>
 
 <div class="dock" role="navigation" aria-label="하단 메뉴"><button data-panel="home" aria-label="홈"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v10H15v-7H9v7H3Z"/></svg>홈</button><button data-panel="lessons" aria-label="강의"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>강의</button><button data-panel="search" aria-label="검색"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6"/></svg>검색</button><button data-panel="likes" aria-label="좋아요"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6C10 19 3 14.1 3 8.9A5 5 0 0 1 12 5.8 5 5 0 0 1 21 8.9C21 14.1 14 19 12 20.6Z"/></svg>좋아요</button><button data-panel="settings" aria-label="설정"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h3m5 0h8M4 17h8m5 0h3M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg>설정</button></div>
 <dialog id="panel" aria-labelledby="panel-title">
-<div class="panel-header"><div class="tools"><h2 id="panel-title"></h2><button id="dismiss" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-<input hidden type="search" id="find" aria-label="강의와 소제목 검색" placeholder="강의명이나 소제목 검색">
+<div class="panel-header"><div class="tools"><h2 id="panel-title"></h2><small id="found" role="status"></small><button id="dismiss" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<input hidden type="search" id="find" enterkeyhint="search" aria-label="강의와 본문 검색" placeholder="제목, 소제목, 본문 검색">
 </div>
 <ol id="chapters" hidden></ol>
 <div id="preferences" hidden>
