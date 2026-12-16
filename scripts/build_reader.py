@@ -37,6 +37,7 @@ def apply_book(records):
 
 
 def page(title, body, base='', description='김주환의 마음근력 강의'):
+    progress = '<div id="progress" aria-hidden="true"></div>' if base == '../' else ''
     return f"""<!doctype html>
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -46,7 +47,7 @@ def page(title, body, base='', description='김주환의 마음근력 강의'):
 <link rel="manifest" href="{base}manifest.webmanifest">
 <link rel="stylesheet" href="{base}assets/reader.css">
 <script defer src="{base}assets/reader.js"></script></head>
-<body><header tabindex="-1"><a href="{base}index.html">내면의 서재</a></header>
+<body><div class="reading-edge"><header tabindex="-1"><a href="{base}index.html">내면의 서재</a></header>{progress}</div>
 <main>{body}</main>
 <button id="back-top" aria-label="맨 위로 가기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11.5 12 4.5 19 11.5M12 5v15"/></svg></button></body></html>"""
 
@@ -91,8 +92,7 @@ def lecture(row, record):
     position = order.index(key)
     neighbors = ''.join(f'<a href="{order[i]}.html">{label} · {LESSONS[order[i]][0]}</a>'
                         for i, label in [(position-1, '이전'), (position+1, '다음')] if 0 <= i < len(order))
-    body = f"""<div class="reading-edge" aria-hidden="true"><div id="progress"></div></div>
-<div class="tools"><a href="../index.html">‹ 강의 목록</a><button data-save="{key}" aria-label="좋아요" aria-pressed="false">{HEART}</button></div>
+    body = f"""<div class="tools"><a href="../index.html">‹ 강의 목록</a><button data-save="{key}" aria-label="좋아요" aria-pressed="false">{HEART}</button></div>
 <div class="chapter c{position}"><i aria-hidden="true"></i><div><small>김주환 · 읽기 {reading_minutes(record)}분</small><h1>{name}</h1></div></div>
 <h2 class="question">{question}</h2><p class="lead">{lead}</p>
 <a class="video" href="{escape(video)}">▶ 원본 영상 · {title}</a>
