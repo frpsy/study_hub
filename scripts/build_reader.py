@@ -1,5 +1,7 @@
 """Build the public Jekyll edition from the preserved lecture catalog."""
 import json
+from reader_copy import GUIDES
+from build_compact_lectures import figure_html
 import re
 from html import escape
 from pathlib import Path
@@ -30,7 +32,7 @@ def page(title, body, base='', description='김주환의 마음근력 강의'):
 <link rel="manifest" href="{base}manifest.webmanifest">
 <link rel="stylesheet" href="{base}assets/reader.css">
 <script defer src="{base}assets/reader.js"></script></head>
-<body><header><a href="{base}index.html">내면의 서재</a><span>김주환 강의</span></header>
+<body><header><a href="{base}index.html">내면의 서재</a><button id="size" aria-pressed="false">큰 글씨</button></header>
 <main>{body}</main></body></html>"""
 
 
@@ -54,16 +56,18 @@ def lecture(row, record):
     name, lead = LESSONS[key]
     title = escape(row['title'])
     video = row.get('video_url') or 'https://www.youtube.com/watch?v=' + key
+    question, exercise, target, titles, edits = GUIDES[key]
+    for before, after in edits:
+        original = json.dumps(record, ensure_ascii=False)
+        if before not in original:
+            raise ValueError(f'{key}: review changed source {before}')
+        record = json.loads(original.replace(before, after))
     points = [item for block in record['intro'] if block['kind'] == 'points'
               for item in block['items']]
     summary = ''.join(point_html(item) for item in points[1:])
     toc, paragraphs = [], []
     for index, section in enumerate(record['detail'], 1):
-        heading = escape(section['h'])
-        if key == 'mind-muscle-health-20240403':
-            heading = {2: '몸과 마음, 성취 역량은 어떻게 연결될까요?',
-                       3: '강의에서 설명하는 면역 체계의 역할',
-                       7: '소통 능력을 기르려면 왜 연습이 필요할까요?'}.get(index, heading)
+        heading = escape(titles[index - 1])
         toc.append(f'<li><a href="#detail-{index}">{heading}</a></li>')
         paragraphs.append(f'<h3 id="detail-{index}">{heading}</h3>')
         if key == 'mind-muscle-health-20240403' and index in (2, 3):
@@ -72,19 +76,29 @@ def lecture(row, record):
             if isinstance(paragraph, dict) and 'image' in paragraph:
                 continue
             paragraphs.append(block_html(paragraph, section.get('highlight')))
+        if section.get('figure'):
+            paragraphs.append(figure_html(section['figure'], index, video))
         paragraphs.append(case_html(section))
     sources = ''.join(f'<li><a href="{escape(s["url"])}">{escape(s["label"])}</a></li>'
                       for s in record['sources'])
-    body = f"""<div id="progress"></div><a href="../index.html">‹ 강의 목록</a>
-<h1>{name}</h1><small>{title} · 읽기 {reading_minutes(record)}분</small>
-<p class="lead">{lead}</p><a href="{escape(video)}">원본 영상 보기 ↗</a>
+    order = list(LESSONS)
+    position = order.index(key)
+    neighbors = ''.join(f'<a href="{order[i]}.html">{label} · {LESSONS[order[i]][0]}</a>'
+                        for i, label in [(position-1, '이전'), (position+1, '다음')] if 0 <= i < len(order))
+    body = f"""<div id="progress"></div>
+<div class="tools"><a href="../index.html">‹ 강의 목록</a><button data-save="{key}" aria-pressed="false">저장</button></div>
+<div class="chapter c{position}"><i aria-hidden="true"></i><div><small>김주환 · 읽기 {reading_minutes(record)}분</small><h1>{name}</h1></div></div>
+<h2 class="question">{question}</h2><p class="lead">{lead}</p>
+<a class="video" href="{escape(video)}">▶ 원본 영상 · {title}</a>
+<div class="jump"><a href="#lecture-overview">요약</a><a href="#lecture-detail">본문</a><a href="#practice">실천</a><a href="#timeline">영상 구간</a></div>
 <section id="lecture-overview"><h2 id="overview">핵심 요약</h2><ul>{summary}</ul></section>
 <section id="lecture-detail"><h2>상세 요약</h2>
 <details><summary>목차</summary><ol>{''.join(toc)}</ol></details>{''.join(paragraphs)}</section>
+<aside id="practice"><strong>오늘의 연습</strong><p>{exercise}</p><a href="#detail-{target}">관련 내용 다시 읽기 ↑</a></aside>
 <section id="lecture-comment"><span id="lecture-sessions"></span><details class="times" id="timeline">
 <summary>타임스탬프</summary>{timeline(record['timeline'], video)}</details></section>
 <details id="lecture-sources"><summary>출처와 편집자 주</summary><ul>{sources}</ul>{editor_html(record.get('editor'))}</details>
-<footer><a href="../index.html">강의 목록으로</a></footer>"""
+<footer>{neighbors}</footer><a href="../index.html">강의 목록으로</a><a class="top" href="#lecture-detail">목차 ↑</a>"""
     return page(row['title'], body, '../', lead)
 
 
@@ -95,10 +109,28 @@ def pages():
     for key, (name, lead) in LESSONS.items():
         row = rows[key]
         path = f'lectures/{key}.html'
-        links.append(f'<a href="{path}"><strong>{name}</strong><span>{lead}</span></a>')
+        position = len(links)
+        question, _, _, titles, _ = GUIDES[key]
+        links.append(f'<article class="c{position}" data-key="{key}" data-terms="{escape(row["title"] + " " + " ".join(titles))}">'
+                     f'<a href="{path}"><i aria-hidden="true"></i><div><strong>{name}</strong>'
+                     f'<span>{question}</span><small>읽기 {reading_minutes(records[key])}분</small></div></a>'
+                     f'<button data-save="{key}" aria-label="{name} 저장" aria-pressed="false">저장</button></article>')
         yield path, lecture(row, records[key])
-    yield 'index.html', page('마음근력', f"""<h1>마음근력</h1>
-<a id="resume" hidden></a><nav aria-label="강의 목록">{''.join(links)}</nav>""")
+    def track(keys):
+        return '<div class="track">' + '<b aria-hidden="true">→</b>'.join(
+            f'<a href="lectures/{key}.html">{LESSONS[key][0]}</a>' for key in keys) + '</div>'
+    keys = list(LESSONS)
+    yield 'index.html', page('마음근력', f"""
+<section class="cover"><small>김주환의 내면소통 강의</small><h1>마음근력</h1>
+<p>나를 돌보고 관계를 가꾸는<br>여섯 가지 연습</p>
+<a href="lectures/{keys[0]}.html">기초부터 읽기 →</a></section>
+<a id="resume" hidden></a>
+<section class="map"><h2>사랑과 존중으로 가는 두 길</h2>
+{track(keys[1:4])}{track(keys[4:])}</section>
+<h2>강의 찾기</h2><div class="tools"><input id="query" type="search" aria-label="강의 검색" placeholder="제목, 질문, 소제목 검색">
+<button id="saved" aria-pressed="false">저장한 강의</button></div>
+<p id="empty" role="status" hidden>조건에 맞는 강의가 없어요. <button id="reset">전체 보기</button></p>
+<nav aria-label="강의 목록">{''.join(links)}</nav>""")
     yield '404.html', page('강의 안내', '<h1>강의가 정리됐어요</h1><a href="/study_hub/">마음근력 강의 보기</a>', '/study_hub/')
     yield 'sw.js', (ROOT / 'scripts/reader-worker.js').read_text().replace(
         '/*LECTURES*/', json.dumps([f'lectures/{key}.html' for key in LESSONS]))

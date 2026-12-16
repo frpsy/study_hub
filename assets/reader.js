@@ -32,3 +32,72 @@ if (progress) {
     }
   } catch {}
 }
+
+function readSetting(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function writeSetting(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* Keep controls usable for this visit. */ }
+}
+const sizeButton = document.querySelector('#size');
+function setSize(large) {
+  sizeButton.setAttribute('aria-pressed', String(large));
+  document.documentElement.style.fontSize = large ? '118%' : '';
+}
+setSize(readSetting('reader-large') === 'true');
+sizeButton.onclick = () => {
+  const large = sizeButton.getAttribute('aria-pressed') !== 'true';
+  setSize(large);
+  writeSetting('reader-large', String(large));
+};
+
+const query = document.querySelector('#query');
+const savedOnly = document.querySelector('#saved');
+const cards = [...document.querySelectorAll('article[data-key]')];
+function filterLessons() {
+  if (!query) return;
+  const term = query.value.replace(/\s/g, '').toLowerCase();
+  const only = savedOnly.getAttribute('aria-pressed') === 'true';
+  for (const card of cards) {
+    const text = (card.querySelector('a').textContent + card.dataset.terms).replace(/\s/g, '').toLowerCase();
+    card.hidden = !text.includes(term) || (only && !card.querySelector('[aria-pressed=true]'));
+  }
+  document.querySelector('#empty').hidden = cards.some(card => !card.hidden);
+}
+function updateSave(button, active) {
+  button.setAttribute('aria-pressed', String(active));
+  button.textContent = active ? '저장됨' : '저장';
+}
+const buttons = document.querySelectorAll('[data-save]');
+for (const button of buttons) {
+  button.onclick = () => {
+    const active = button.getAttribute('aria-pressed') !== 'true';
+    updateSave(button, active);
+    writeSetting('reader-save-' + button.dataset.save, String(active));
+    filterLessons();
+  };
+}
+addEventListener('pageshow', () => {
+  for (const button of buttons) updateSave(button, readSetting('reader-save-' + button.dataset.save) === 'true');
+  filterLessons();
+});
+if (query) {
+  query.oninput = filterLessons;
+  savedOnly.onclick = () => {
+    savedOnly.setAttribute('aria-pressed', String(savedOnly.getAttribute('aria-pressed') !== 'true'));
+    filterLessons();
+  };
+  document.querySelector('#reset').onclick = () => {
+    query.value = '';
+    savedOnly.setAttribute('aria-pressed', 'false');
+    filterLessons();
+    query.focus();
+  };
+}
+function openTarget() {
+  const target = document.querySelector('#timeline');
+  if (target && ['#timeline', '#lecture-comment', '#lecture-sessions'].includes(location.hash)) target.open = true;
+  if (progress && location.hash === '#lecture-detail') document.querySelector('#lecture-detail details').open = true;
+}
+addEventListener('hashchange', openTarget);
+openTarget();
