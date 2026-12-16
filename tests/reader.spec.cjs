@@ -150,3 +150,20 @@ test('resume shows the last section and returns to it', async ({page}) => {
   await card.click();
   await expect(section).toBeInViewport();
 });
+
+test('mobile search stays usable with a short visible viewport', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 740});
+  await page.goto(origin + '/index.html');
+  await page.locator('[data-panel=search]').click();
+  await expect(page.locator('#find')).toBeFocused();
+  // Model the space left for the page while the mobile keyboard is open.
+  await page.setViewportSize({width: 320, height: 280});
+  const panel = page.locator('#panel');
+  const box = await panel.boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(280);
+  await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(page.locator('#find')).toBeInViewport();
+  await page.locator('#find').fill('체념');
+  await page.locator('#results a').filter({hasText: '수용과 체념'}).click();
+  await expect(page).toHaveURL(/ZCty0wvogDo.html#detail-2$/);
+});
