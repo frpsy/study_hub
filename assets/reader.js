@@ -194,6 +194,15 @@ function showResults() {
   empty.hidden = count > 0;
   empty.textContent = likes ? '하트를 누른 강의가 여기에 표시됩니다.' : '검색 결과가 없습니다.';
 }
+// Mobile keyboards resize the visible viewport independently of the layout viewport.
+const visibleViewport = window.visualViewport;
+function syncSearchViewport() {
+  if (!visibleViewport || !panel.open || panel.dataset.mode !== 'search') return;
+  panel.style.setProperty('--visible-top', visibleViewport.offsetTop + 'px');
+  panel.style.setProperty('--visible-height', visibleViewport.height + 'px');
+}
+visibleViewport?.addEventListener('resize', syncSearchViewport);
+visibleViewport?.addEventListener('scroll', syncSearchViewport);
 find.addEventListener('input', showResults);
 for (const button of dock.querySelectorAll('button')) {
   button.onclick = () => {
@@ -208,6 +217,7 @@ for (const button of dock.querySelectorAll('button')) {
     empty.hidden = true;
     if (preferences.hidden) showResults();
     panel.showModal();
+    syncSearchViewport();
     panel.scrollTop = 0;
     if (!find.hidden) find.focus();
   };

@@ -58,12 +58,13 @@ def navigation(base):
     return f"""
 <div class="dock" role="navigation" aria-label="하단 메뉴">{''.join(controls)}</div>
 <dialog id="panel" aria-labelledby="panel-title">
-<div class="tools"><h2 id="panel-title"></h2><button id="dismiss" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div class="panel-header"><div class="tools"><h2 id="panel-title"></h2><button id="dismiss" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<input hidden type="search" id="find" aria-label="강의와 소제목 검색" placeholder="강의명이나 소제목 검색">
+</div>
 <div id="preferences" hidden>
 <label>상단 바 표시<input type="checkbox" role="switch" id="show-header"></label>
 <label>하단 메뉴 표시<input type="checkbox" role="switch" id="show-dock"></label>
 </div>
-<input hidden type="search" id="find" aria-label="강의와 소제목 검색" placeholder="강의명이나 소제목 검색">
 <ul id="results">{''.join(lessons)}</ul>
 <p id="no-results" role="status" hidden></p>
 </dialog>"""

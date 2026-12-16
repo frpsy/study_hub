@@ -265,7 +265,7 @@ body { padding-bottom: calc(var(--dock-height) + 80px); }
 }
 #panel::backdrop { background: rgb(8 24 20 / 38%); }
 html:has(#panel[open]) { overflow: hidden; }
-#panel .tools { position: sticky; top: 0; padding: 10px 0; background: var(--paper); }
+#panel .tools { padding: 6px 0; }
 #panel h2 { margin: 0; font-size: 1.25rem; }
 #dismiss { color: var(--ink); }
 #find { width: 100%; font-size: max(16px, 1rem); }
@@ -300,3 +300,37 @@ html:has(#panel[open]) { overflow: hidden; }
 #results a:hover, #results a:focus-visible { color: var(--link); text-decoration: underline; }
 #results a + a { padding: 10px 12px; background: var(--soft); border-radius: 14px; margin-bottom: 8px; }
 #no-results { color: var(--muted); font-size: .95rem; }
+
+.panel-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+.panel-header:has(#find:not([hidden])) { padding-bottom: 8px; }
+
+@media (max-width: 600px), (pointer: coarse) {
+  body:has(#query:focus, #lecture-comment textarea:focus) .dock { visibility: hidden; }
+  .jump { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .jump a, .times a, #outline a { min-height: 44px; }
+  .jump a { display: grid; place-items: center; }
+  .times a { align-items: baseline; gap: 10px; }
+  .times time { flex: none; }
+  #lecture-comment textarea { font-size: max(16px, 1rem); }
+  #panel {
+    width: auto;
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    padding-inline: 16px;
+  }
+  #panel[data-mode=search] {
+    inset-block: calc(var(--visible-top, 0px) + max(12px, var(--safe-top))) auto;
+    max-height: calc(var(--visible-height, 100dvh) - max(12px, var(--safe-top)) - max(12px, env(safe-area-inset-bottom)));
+    margin-block: 0;
+  }
+}
+@media (max-width: 480px) {
+  .cover { padding: 24px 20px; }
+  h2 { margin-top: 36px; }
+  article strong { padding-right: 46px; }
+  .lecture-figure, #practice { padding: 16px; }
+}
