@@ -36,6 +36,39 @@ def apply_book(records):
         records[key]['intro'] = [{'kind': 'points', 'h': '핵심 요약', 'items': GUIDES[key][-1]}]
 
 
+def navigation(base):
+    icons = {
+        'home': ('홈', 'M3 10 12 3l9 7v10H15v-7H9v7H3Z'),
+        'lessons': ('강의', 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'),
+        'search': ('검색', 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6'),
+        'likes': ('좋아요', ''),
+        'settings': ('설정', 'M4 7h3m5 0h8M4 17h8m5 0h3M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0'),
+    }
+    controls = []
+    for action, (label, path) in icons.items():
+        icon = HEART if not path else f'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="{path}"/></svg>'
+        controls.append(f'<button data-panel="{action}" aria-label="{label}">{icon}{label}</button>')
+    lessons = []
+    for key, (name, _) in LESSONS.items():
+        question, _, _, titles, _ = GUIDES[key]
+        url = f'{base}lectures/{key}.html'
+        parts = ''.join(f'<a hidden href="{url}#detail-{i}">{escape(title)}</a>'
+                        for i, title in enumerate(titles, 1))
+        lessons.append(f'<li data-lesson="{key}"><a href="{url}"><strong>{name}</strong> · {escape(question)}</a>{parts}</li>')
+    return f"""
+<div class="dock" role="navigation" aria-label="하단 메뉴">{''.join(controls)}</div>
+<dialog id="panel" aria-labelledby="panel-title">
+<div class="tools"><h2 id="panel-title"></h2><button id="dismiss" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div id="preferences" hidden>
+<label>상단 바 표시<input type="checkbox" role="switch" id="show-header"></label>
+<label>하단 메뉴 표시<input type="checkbox" role="switch" id="show-dock"></label>
+</div>
+<input hidden type="search" id="find" aria-label="강의와 소제목 검색" placeholder="강의명이나 소제목 검색">
+<ul id="results">{''.join(lessons)}</ul>
+<p id="no-results" role="status" hidden></p>
+</dialog>"""
+
+
 def page(title, body, base='', description='김주환의 마음근력 강의'):
     progress = '<div id="progress" aria-hidden="true"></div>' if base == '../' else ''
     return f"""<!doctype html>
@@ -45,10 +78,14 @@ def page(title, body, base='', description='김주환의 마음근력 강의'):
 <meta name="description" content="{escape(description)}">
 <link rel="icon" type="image/svg+xml" href="{base}assets/reader-leaf.svg">
 <link rel="manifest" href="{base}manifest.webmanifest">
+<script>try {{ for (const bar of ['header', 'dock']) {{
+  document.documentElement.classList.toggle('hide-' + bar, localStorage.getItem('reader-hide-' + bar) === 'true');
+}} }} catch {{}}</script>
 <link rel="stylesheet" href="{base}assets/reader.css">
 <script defer src="{base}assets/reader.js"></script></head>
 <body><div class="reading-edge"><header tabindex="-1"><a href="{base}index.html">내면의 서재</a></header>{progress}</div>
 <main>{body}</main>
+{navigation(base)}
 <button id="back-top" aria-label="맨 위로 가기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11.5 12 4.5 19 11.5M12 5v15"/></svg></button></body></html>"""
 
 

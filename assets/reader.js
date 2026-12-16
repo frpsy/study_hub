@@ -155,3 +155,66 @@ addEventListener('scroll', updateTopButton, {passive: true});
 addEventListener('resize', updateTopButton);
 addEventListener('pageshow', updateTopButton);
 updateTopButton();
+
+const panel = document.querySelector('#panel');
+const find = document.querySelector('#find');
+const results = document.querySelector('#results');
+const empty = document.querySelector('#no-results');
+const preferences = document.querySelector('#preferences');
+const dock = document.querySelector('.dock');
+dock.querySelector(progress ? '[data-panel=lessons]' : '[data-panel=home]').setAttribute('aria-current', 'page');
+
+const normalize = text => text.toLowerCase().replace(/\s/g, '');
+function showResults() {
+  const term = normalize(find.value);
+  const likes = panel.dataset.mode === 'likes';
+  let count = 0;
+  for (const item of results.children) {
+    const [lesson, ...parts] = item.querySelectorAll('a');
+    for (const part of parts) part.hidden = !term || !normalize(part.textContent).includes(term);
+    item.hidden = likes
+      ? readSetting('reader-save-' + item.dataset.lesson) !== 'true'
+      : !normalize(lesson.textContent).includes(term) && parts.every(part => part.hidden);
+    if (!item.hidden) count++;
+  }
+  empty.hidden = count > 0;
+  empty.textContent = likes ? '하트를 누른 강의가 여기에 표시됩니다.' : '검색 결과가 없습니다.';
+}
+find.addEventListener('input', showResults);
+for (const button of dock.querySelectorAll('button')) {
+  button.onclick = () => {
+    const mode = button.dataset.panel;
+    if (mode === 'home') return location.assign(new URL('index.html', root));
+    panel.dataset.mode = mode;
+    document.querySelector('#panel-title').textContent = button.getAttribute('aria-label');
+    preferences.hidden = mode !== 'settings';
+    results.hidden = !preferences.hidden;
+    find.hidden = mode !== 'search';
+    find.value = '';
+    empty.hidden = true;
+    if (preferences.hidden) showResults();
+    panel.showModal();
+    panel.scrollTop = 0;
+    if (!find.hidden) find.focus();
+  };
+}
+document.querySelector('#dismiss').onclick = () => panel.close();
+panel.addEventListener('click', event => {
+  if (event.target === panel) {
+    const rect = panel.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) panel.close();
+  }
+  if (event.target.closest('a')) panel.close();
+});
+for (const bar of ['header', 'dock']) {
+  const control = document.querySelector('#show-' + bar);
+  const apply = hidden => {
+    document.documentElement.classList.toggle('hide-' + bar, hidden);
+    control.checked = !hidden;
+  };
+  control.onchange = () => {
+    apply(!control.checked);
+    writeSetting('reader-hide-' + bar, String(!control.checked));
+  };
+  addEventListener('pageshow', () => apply(readSetting('reader-hide-' + bar) === 'true'));
+}

@@ -111,3 +111,25 @@ test('reader rail, disclosure, and back to top on a phone', async ({page}) => {
   await expect(top).toBeHidden();
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
+
+test('search sections and restore hidden bars after reload', async ({page}) => {
+  await page.goto(origin + '/index.html');
+  await page.locator('[data-panel=search]').click();
+  await page.locator('#find').fill('체념');
+  await page.locator('#results a').filter({hasText: '수용과 체념'}).click();
+  await expect(page).toHaveURL(/ZCty0wvogDo.html#detail-2$/);
+  const settings = page.locator('[data-panel=settings]');
+  await settings.click();
+  await page.locator('#show-header').uncheck();
+  await page.locator('#show-dock').uncheck();
+  await page.locator('#dismiss').click();
+  await page.reload();
+  await expect(page.locator('header')).toBeHidden();
+  await expect(page.locator('[data-panel=home]')).toBeHidden();
+  await settings.click();
+  await page.locator('#show-dock').check();
+  await page.locator('#show-header').check();
+  await page.locator('#dismiss').click();
+  await expect(page.locator('header')).toBeVisible();
+  await expect(page.locator('[data-panel=home]')).toBeVisible();
+});
