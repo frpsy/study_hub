@@ -77,7 +77,7 @@ def page(title, body, base='', description='김주환의 마음근력 강의'):
 <meta name="theme-color" content="#10131a" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{base}assets/reader/book-32.png" sizes="32x32">
 <link rel="icon" href="{base}assets/reader/book.svg" type="image/svg+xml" sizes="any">
-<link rel="apple-touch-icon" href="{base}assets/reader/book-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="{base}assets/reader/book-180.png">
 <link rel="manifest" href="{base}manifest.webmanifest">
 <link rel="preload" href="{base}assets/fonts/pretendard-variable-subset.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{base}assets/reader.css?v={VERSION}">
