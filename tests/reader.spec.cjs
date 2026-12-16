@@ -6,6 +6,7 @@ const path = require('node:path');
 const http = require('node:http');
 let server;
 let origin;
+let disconnected = false;
 test.beforeAll(async () => {
   const root = path.resolve(__dirname, '..');
   const pages = new Map();
@@ -15,6 +16,7 @@ test.beforeAll(async () => {
     pages.set(destination, body);
   }
   server = http.createServer((req, res) => {
+    if (disconnected) return req.socket.destroy();
     const url = new URL(req.url, 'http://localhost');
     const file = url.pathname === '/' ? '/index.html' : url.pathname;
     const mime = {'.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2'};
@@ -26,6 +28,7 @@ test.beforeAll(async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   origin = 'http://127.0.0.1:' + server.address().port;
 });
+test.afterEach(() => { disconnected = false; });
 test.afterAll(() => { server.close(); });
 
 for (const width of [320, 390, 1024]) {
@@ -185,12 +188,15 @@ test('home results jump to the matching section and keep the list filters', asyn
   await expect(page.locator('#resume')).toBeHidden();
 });
 
-test('open the current chapter, jump to timestamps and enlarge text offline', async ({page, context}) => {
+test('open the current chapter, jump to timestamps and enlarge text offline', async ({page, context, browserName}) => {
   await page.setViewportSize({width: 320, height: 720});
   await page.goto(origin + '/index.html');
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await context.setOffline(true);
+  // WebKit's emulated offline mode blocks navigation before the worker responds.
+  // Drop the server connection instead, leaving the cache as the only source.
+  if (browserName === 'webkit') disconnected = true;
+  else await context.setOffline(true);
   await page.locator('nav a').first().click();
   await page.evaluate(() => document.fonts.ready);
   const heading = page.locator('#detail-3');
