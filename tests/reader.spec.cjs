@@ -218,3 +218,80 @@ test('open the current chapter, jump to timestamps and enlarge text offline', as
   expect(await font()).toBeGreaterThan(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('find a phrase in the manuscript from the list and from the reading panel', async ({page}) => {
+  await page.setViewportSize({width: 360, height: 780});
+  await page.goto(origin + '/index.html');
+  const term = '퀸틸리아누스';
+  await page.locator('#query').fill(term);
+  const result = page.locator('.matches a').first();
+  await expect(result.locator('mark')).toHaveText(term);
+  const id = await result.evaluate(a => a.hash);
+  await result.click();
+  await expect(page.locator(id)).toContainText(term);
+  await expect(page.locator(id)).toBeInViewport();
+  await page.locator('[data-panel=search]').click();
+  await page.locator('#find').fill(term);
+  await expect(page.locator('#results mark').first()).toHaveText(term);
+  await page.locator('#results mark').first().click();
+  await expect(page.locator('#panel')).toBeHidden();
+  await expect(page.locator(id)).toBeInViewport();
+});
+
+test('undo removing a saved card and the resume shortcut', async ({page}) => {
+  await page.goto(origin + '/index.html');
+  const first = page.locator('article').first();
+  await first.locator('[data-save]').click();
+  await page.locator('#saved').click();
+  await first.locator('[data-save]').click();
+  await expect(first).toBeHidden();
+  await page.locator('.undo button').click();
+  await expect(first).toBeVisible();
+  await first.locator('a').click();
+  await page.locator('#detail-3').evaluate(el => el.scrollIntoView());
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('reader-position'))).toMatch(/#detail-3$/);
+  await page.locator('[data-panel=home]').click();
+  await page.locator('#clear-resume').click();
+  await expect(page.locator('#resume')).toBeHidden();
+  await page.locator('.undo button').click();
+  await expect(page.locator('#resume')).toHaveAttribute('href', /#detail-3$/);
+});
+
+test('resizing keeps the reading paragraph and returning to top preserves resume', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 760});
+  await page.goto(origin + '/index.html');
+  await page.locator('nav a').first().click();
+  await page.evaluate(() => document.fonts.ready);
+  const paragraph = page.locator('#detail-3 + p');
+  await paragraph.evaluate(el => el.scrollIntoView());
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('reader-position'))).toMatch(/#detail-3$/);
+  const before = await paragraph.boundingBox();
+  await page.locator('[data-panel=settings]').click();
+  await page.locator('button[data-size=large]').click();
+  await page.locator('#dismiss').click();
+  const after = await paragraph.boundingBox();
+  expect(Math.abs(after.y - before.y)).toBeLessThan(4);
+  const top = await page.locator('#back-top').boundingBox();
+  await page.mouse.click(top.x + top.width / 2, top.y + top.height / 2);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  expect(await page.evaluate(() => localStorage.getItem('reader-position'))).toMatch(/#detail-3$/);
+});
+
+test('heading search survives an unavailable manuscript index without repeated requests', async ({page}) => {
+  await page.goto(origin + '/index.html');
+  await page.evaluate(() => {
+    const fetch = window.fetch.bind(window);
+    window.attempts = 0;
+    window.fetch = (input, options) => {
+      if (String(input).includes('reader-index.json')) {
+        window.attempts++;
+        return Promise.reject(new Error('unavailable'));
+      }
+      return fetch(input, options);
+    };
+  });
+  await page.locator('#query').fill('체념');
+  await expect(page.locator('#count')).toContainText('본문 제외');
+  await expect(page.locator('.matches a').first()).toContainText('체념');
+  expect(await page.evaluate(() => window.attempts)).toBe(1);
+});
