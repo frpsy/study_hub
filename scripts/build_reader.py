@@ -12,9 +12,10 @@ from reading_text import reading_minutes
 
 ROOT = Path(__file__).resolve().parents[1]
 EDITION = ROOT / 'edition'
+ARTWORK = [path.relative_to(ROOT).as_posix() for path in sorted((ROOT / 'assets/reader').iterdir())]
 VERSION = hashlib.sha256(b''.join((ROOT / path).read_bytes() for path in (
     'assets/reader.css', 'assets/reader.js', 'scripts/reader-worker.js',
-    'assets/fonts/reader-headlines.woff2',
+    'manifest.webmanifest', *ARTWORK,
     'scripts/build_reader.py', 'scripts/reader_copy.py', 'data/reader_book.txt',
     'data/lecture_compact.json', 'lectures.json'
 ))).hexdigest()[:12]
@@ -72,9 +73,13 @@ def page(title, body, base='', description='김주환의 마음근력 강의'):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} · 내면의 서재</title>
 <meta name="description" content="{escape(description)}">
-<link rel="icon" href="{base}assets/reader-leaf.svg">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10131a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="{base}assets/reader/book-32.png" sizes="32x32">
+<link rel="icon" href="{base}assets/reader/book.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="{base}assets/reader/book-180.png">
 <link rel="manifest" href="{base}manifest.webmanifest">
-<link rel="preload" href="{base}assets/fonts/reader-headlines.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{base}assets/fonts/pretendard-variable-subset.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{base}assets/reader.css?v={VERSION}">
 <script defer src="{base}assets/reader.js?v={VERSION}"></script>
 </head>
@@ -82,10 +87,25 @@ def page(title, body, base='', description='김주환의 마음근력 강의'):
 </html>"""
 
 
+def icon(name):
+    paths = {
+        'prev': 'M15 5l-7 7 7 7',
+        'next': 'M9 5l7 7-7 7',
+        'list': 'M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10',
+        'down': 'M5 9l7 7 7-7',
+        'external': 'M6 18 18 6M7 6h11v11',
+    }
+    return f'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{paths[name]}"/></svg>'
+
+
+def cover(position, base=''):
+    return f'<img class="cover" alt="" width="619" height="303" src="{base}assets/reader/{position}.webp">'
+
+
 def navigation(position, compact=False):
     keys = list(LESSONS)
 
-    def neighbor(index, direction, arrow):
+    def neighbor(index, direction):
         if not 0 <= index < len(keys):
             return '<span></span>'
         key = keys[index]
@@ -93,13 +113,13 @@ def navigation(position, compact=False):
         label = '이전 강의' if direction == 'prev' else '다음 강의'
         text = label if compact else name
         return (f'<a rel="{direction}" href="{key}.html" aria-label="{label} {name}">'
-                f'<span aria-hidden="true">{arrow}</span>{text}</a>')
+                f'{icon(direction)}{text}</a>')
 
     home = '강의 목록' if compact else '목록'
     return f"""<nav class="{'top' if compact else 'end'}" aria-label="{'상단' if compact else '하단'} 강의 이동">
-{neighbor(position - 1, 'prev', '←')}
-<a href="../index.html">{home}</a>
-{neighbor(position + 1, 'next', '→')}
+{neighbor(position - 1, 'prev')}
+<a href="../index.html">{icon('list')}{home}</a>
+{neighbor(position + 1, 'next')}
 </nav>"""
 
 
@@ -114,7 +134,7 @@ def example(section):
 def lecture(row, record, position):
     key = row['id']
     name, lead = LESSONS[key]
-    theme, exercise, _, _, points = GUIDES[key]
+    _, exercise, _, _, points = GUIDES[key]
     video = row.get('video_url') or 'https://www.youtube.com/watch?v=' + key
     paragraphs = []
     for index, section in enumerate(record['detail'], 1):
@@ -133,19 +153,20 @@ def lecture(row, record, position):
 <header>
 <div class="byline">김주환의 마음근력　·　제{position + 1}강　·　읽기 {reading_minutes(record)}분</div>
 <h1>{escape(name)}</h1>
-<p class="deck">{escape(theme)}</p>
+<p class="deck">{escape(lead)}</p>
+{cover(position, '../')}
 </header>
 <section id="lecture-detail">{''.join(paragraphs)}</section>
 <aside id="practice"><h2>오늘의 연습</h2><p>{escape(exercise)}</p></aside>
 </article>
 {navigation(position)}
 <section class="notes">
-<details id="lecture-overview"><summary id="overview">핵심 요약</summary>
-<p>{escape(lead)}</p><ul>{''.join(point_html(item) for item in points)}</ul></details>
-<details id="lecture-comment"><summary id="timeline">원본 영상과 타임스탬프</summary>
-<a id="lecture-sessions" href="{escape(video)}">{escape(row['title'])} ↗</a>
+<details id="lecture-overview"><summary id="overview">핵심 요약{icon('down')}</summary>
+<ul>{''.join(point_html(item) for item in points)}</ul></details>
+<details id="lecture-comment"><summary id="timeline">원본 영상과 타임스탬프{icon('down')}</summary>
+<a id="lecture-sessions" href="{escape(video)}">{escape(row['title'])}{icon('external')}</a>
 {timeline(record['timeline'], video)}</details>
-<details id="lecture-sources"><summary>출처</summary><ul>{sources}</ul></details>
+<details id="lecture-sources"><summary>출처{icon('down')}</summary><ul>{sources}</ul></details>
 </section>
 </main>"""
     return page(name, body, '../', lead)
@@ -161,17 +182,19 @@ def pages():
         record = records[key]
         description = lead if position == 0 else GUIDES[key][0]
         links.append(f"""<li><a href="{path}">
-<small>제{position + 1}강　·　{reading_minutes(record)}분</small>
-<h2>{escape(name)}</h2><p>{escape(description)}</p></a></li>""")
+{cover(position)}
+<div class="caption"><small>제{position + 1}강 · {reading_minutes(record)}분</small>
+<h2>{escape(name)}</h2><p>{escape(description)}</p></div>{icon('next')}</a></li>""")
         yield path, lecture(rows[key], record, position)
     yield 'index.html', page('마음근력', f"""
 <main class="front">
-<header class="masthead"><h1>내면의 서재</h1></header>
-<div class="section-line"><strong>김주환의 마음근력</strong><span>전 {len(links)}강</span></div>
+<header class="masthead"><img src="assets/reader/book.svg" alt="" width="32" height="32">내면의 서재</header>
+<div class="section-line"><h1>김주환의 마음근력</h1><span>전 {len(links)}강</span></div>
 <nav aria-label="강의 목록"><ol>{''.join(links)}</ol></nav>
 </main>""")
     yield '404.html', page('강의 안내', '<main class="story"><h1>내면의 서재</h1><a href="/study_hub/">강의 목록으로 →</a></main>', '/study_hub/')
     worker = (ROOT / 'scripts/reader-worker.js').read_text().replace('VERSION', VERSION)
+    worker = worker.replace('/*ARTWORK*/', json.dumps(ARTWORK))
     yield 'sw.js', worker.replace('/*LECTURES*/', json.dumps([f'lectures/{key}.html' for key in LESSONS]))
 
 

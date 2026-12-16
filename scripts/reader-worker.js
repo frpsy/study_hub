@@ -1,6 +1,8 @@
 const lectures = /*LECTURES*/;
-const files = ['./', 'index.html', 'assets/reader-leaf.svg', 'assets/fonts/reader-headlines.woff2', 'assets/reader.css?v=VERSION', 'assets/reader.js?v=VERSION',
-  'assets/fonts/pretendard-variable-subset.woff2', ...lectures];
+const files = [
+  './', 'index.html', 'assets/reader.css?v=VERSION', 'assets/reader.js?v=VERSION',
+  'assets/fonts/pretendard-variable-subset.woff2', ...lectures, .../*ARTWORK*/
+];
 const cacheName = 'study-home-static-reader-VERSION';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(path => new Request(new URL(path, self.registration.scope), {cache: 'reload'})))).then(() => self.skipWaiting()));
