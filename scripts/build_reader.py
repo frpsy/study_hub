@@ -1,7 +1,7 @@
 """Build the public Jekyll edition from the preserved lecture catalog."""
 import hashlib
 import json
-from reader_copy import GUIDES
+from reader_copy import CASE_COPY, FIGURE_COPY, GUIDES
 from build_compact_lectures import figure_html
 import re
 from html import escape
@@ -18,13 +18,13 @@ VERSION = hashlib.sha256(b''.join((ROOT / path).read_bytes() for path in (
     'data/lecture_compact.json', 'lectures.json'
 ))).hexdigest()[:12]
 LESSONS = {
-    'mind-muscle-health-20240403': ('마음근력의 기초', '감정을 조절하고 건강한 관계를 맺는 힘은 꾸준히 연습하며 기를 수 있어요.'),
-    'hw4_kLaHOMg': ('용서', '상대에게 책임을 묻고 배상을 요구하면서도 내 마음속 미움은 내려놓을 수 있어요.'),
-    'ENm40KZM1_g': ('연민', '연민은 나와 다른 사람이 겪는 고통을 알아차리고 따뜻하게 돌보는 마음이에요.'),
-    'vNqK0GhTP6s': ('사랑', '사랑은 상대의 반응에 관계없이 그 사람이 건강하고 행복하기를 바라는 마음이에요.'),
-    'ZCty0wvogDo': ('수용', '이미 일어난 일을 받아들이면 지금 내가 어떻게 대응할지 선택할 수 있어요.'),
-    '2VTv6WW8Kn8': ('감사', '감사 일기를 쓸 때는 하루를 돌아보며 누구에게 어떤 일이 고마웠는지 떠올려 보세요.'),
-    'kLizfh-5vuE': ('존중', '나와 다른 사람의 장점을 찾아 인정하는 습관을 들이면 존중하는 힘이 자라요.'),
+    'mind-muscle-health-20240403': ('마음근력의 기초', '몸의 반응을 알아차리고 자신과 타인에게 보이는 태도를 연습하는 일은 감정 조절과 관계의 바탕이 된다.'),
+    'hw4_kLaHOMg': ('용서', '상대에게 책임과 배상을 요구하는 일과 자신에게 남은 적대감을 덜어 내는 일은 함께 할 수 있다.'),
+    'ENm40KZM1_g': ('연민', '연민은 자신과 타인의 고통을 알아차리고 그 고통을 덜기 위해 돌보려는 마음이다.'),
+    'vNqK0GhTP6s': ('사랑', '사랑은 상대가 어떤 반응을 보이든 그 사람이 건강하고 행복하기를 바라는 마음이다.'),
+    'ZCty0wvogDo': ('수용', '이미 일어난 일을 받아들이면 지금 선택할 수 있는 대응에 주의를 기울일 수 있다.'),
+    '2VTv6WW8Kn8': ('감사', '감사 일기에는 누구에게 어떤 도움을 받았는지, 그 도움이 자신에게 어떤 의미였는지를 기록한다.'),
+    'kLizfh-5vuE': ('존중', '존중은 자신과 타인의 구체적인 강점을 알아보고 그 가치를 인정하는 연습에서 자란다.'),
 }
 
 
@@ -39,6 +39,15 @@ def apply_book(records):
         for section, prose in zip(records[key]['detail'], body.split('\n\n'), strict=True):
             section['p'] = prose.splitlines()
             section.pop('highlight', None)
+        for position, section in enumerate(records[key]['detail'], 1):
+            if 'figure' in section:
+                title, labels, items = FIGURE_COPY[key][position]
+                figure = section['figure']
+                figure.update(title=title, **labels)
+                for item, (label, text) in zip(figure['items'], items, strict=True):
+                    item.update(l=label, t=text)
+            if 'case' in section:
+                section['case'] = CASE_COPY[key][position]
         records[key]['intro'] = [{'kind': 'points', 'h': '핵심 요약', 'items': GUIDES[key][-1]}]
 
 
@@ -186,21 +195,21 @@ def pages():
     keys = list(LESSONS)
     yield 'index.html', page(rows, '마음근력', f"""
 <section class="cover"><small>김주환의 내면소통 강의</small><h1>마음근력</h1>
-<p>나를 돌보고 관계를 가꾸는 여섯 가지 연습</p>
+<p>자신을 돌보고 타인과 관계를 맺는 여섯 가지 훈련</p>
 <a href="lectures/{keys[0]}.html">기초부터 읽기 →</a></section>
 <div class="continue"><a id="resume" hidden>
 <div><small>이어 읽기 · <b></b></small><strong></strong></div>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
 </a><button id="clear-resume" aria-label="이어 읽기 삭제">×</button></div>
 <section id="library"><div class="tools"><h2>강의 목록 <small id="count" role="status"></small></h2>
-<details class="map"><summary>추천 순서</summary><div><strong>사랑과 존중으로 가는 두 길</strong>
+<details class="map"><summary>추천 순서</summary><div><strong>사랑과 존중에 이르는 두 갈래</strong>
 {track(keys[1:4])}{track(keys[4:])}</div></details></div>
 <div class="tools filters"><input id="query" enterkeyhint="search" type="search" aria-label="강의 검색" placeholder="제목, 소제목, 본문 검색">
 <button id="saved" aria-label="좋아요한 강의만 보기" aria-pressed="false">{HEART} 좋아요</button></div>
 <div class="undo" hidden><span role="status"></span><button>되돌리기</button></div>
-<p id="empty" role="status" hidden>조건에 맞는 강의가 없어요. <button id="reset">전체 보기</button></p>
+<p id="empty" role="status" hidden>조건에 맞는 강의가 없습니다. <button id="reset">전체 보기</button></p>
 <nav aria-label="강의 목록">{''.join(links)}</nav></section>""")
-    yield '404.html', page(rows, '강의 안내', '<h1>강의가 정리됐어요</h1><a href="/study_hub/">마음근력 강의 보기</a>', '/study_hub/')
+    yield '404.html', page(rows, '강의 안내', '<h1>강의 페이지 안내</h1><a href="/study_hub/">마음근력 강의 보기</a>', '/study_hub/')
     yield 'sw.js', (ROOT / 'scripts/reader-worker.js').read_text().replace('VERSION', VERSION).replace(
         '/*LECTURES*/', json.dumps([f'lectures/{key}.html' for key in LESSONS]))
 
