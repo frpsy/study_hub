@@ -42,7 +42,7 @@ def page(title, body, base='', description='김주환의 마음근력 강의'):
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{escape(title)} · 내면의 서재</title>
 <meta name="description" content="{escape(description)}">
-<link rel="icon" href="{base}assets/icon.svg">
+<link rel="icon" type="image/svg+xml" href="{base}assets/reader-leaf.svg">
 <link rel="manifest" href="{base}manifest.webmanifest">
 <link rel="stylesheet" href="{base}assets/reader.css">
 <script defer src="{base}assets/reader.js"></script></head>
