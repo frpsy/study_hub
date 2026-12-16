@@ -170,7 +170,10 @@ def pages():
 <section class="cover"><small>김주환의 내면소통 강의</small><h1>마음근력</h1>
 <p>나를 돌보고 관계를 가꾸는<br>여섯 가지 연습</p>
 <a href="lectures/{keys[0]}.html">기초부터 읽기 →</a></section>
-<a id="resume" hidden></a>
+<a id="resume" hidden>
+<div><small>이어 읽기 · <b></b></small><strong></strong></div>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+</a>
 <section class="map"><h2>사랑과 존중으로 가는 두 길</h2>
 {track(keys[1:4])}{track(keys[4:])}</section>
 <h2>강의 찾기</h2><div class="tools"><input id="query" type="search" aria-label="강의 검색" placeholder="제목, 질문, 소제목 검색">

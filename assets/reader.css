@@ -97,7 +97,22 @@ header a { font-size: 1.08rem; }
 .track:last-child a { background: var(--warm); }
 .track b { color: var(--muted); }
 .track a:hover, article a:hover strong { text-decoration: underline; }
-#resume:not([hidden]) { display: block; padding: 14px 0 0; }
+#resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: var(--soft);
+  color: var(--ink);
+  text-decoration: none;
+}
+#resume small { color: var(--link); font-weight: 600; font-variant-numeric: tabular-nums; }
+#resume strong { display: block; margin-top: 4px; line-height: 1.5; }
+#resume svg { flex: none; width: 20px; stroke: var(--link); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#resume:hover { box-shadow: inset 0 0 0 1px var(--link); }
 input { flex: 1; min-width: 0; }
 nav { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); gap: 14px; margin-top: 18px; }
 article { border: 1px solid var(--line); border-radius: 19px; background: var(--surface); position: relative; }
@@ -150,7 +165,7 @@ footer { flex-wrap: wrap; }
 article, .map, .lecture-figure, #practice { border-radius: 20px; }
 button, input, .track a, .jump, .figure-items li { border-radius: 14px; }
 @supports (corner-shape: squircle) {
-  .cover, article, .map, .lecture-figure, #practice, input, .jump, .track a, .figure-items li { corner-shape: squircle; }
+  .cover, #resume, article, .map, .lecture-figure, #practice, input, .jump, .track a, .figure-items li { corner-shape: squircle; }
 }
 button:has(svg) {
   display: grid; place-items: center; padding: 0; width: 44px; height: 44px;

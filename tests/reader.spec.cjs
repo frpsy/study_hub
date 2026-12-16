@@ -133,3 +133,20 @@ test('search sections and restore hidden bars after reload', async ({page}) => {
   await expect(page.locator('header')).toBeVisible();
   await expect(page.locator('[data-panel=home]')).toBeVisible();
 });
+
+test('resume shows the last section and returns to it', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 740});
+  await page.goto(origin + '/index.html');
+  const card = page.locator('#resume');
+  await expect(card).toBeHidden();
+  await page.locator('nav a').first().click();
+  const section = page.locator('#detail-3');
+  const title = await section.textContent();
+  await section.evaluate(el => el.scrollIntoView());
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('reader-position'))).toMatch(/#detail-3$/);
+  await page.locator('[data-panel=home]').click();
+  await expect(card.locator('strong')).toHaveText(title);
+  await expect(card.locator('b')).toContainText('3 /');
+  await card.click();
+  await expect(section).toBeInViewport();
+});

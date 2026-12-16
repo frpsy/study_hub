@@ -32,13 +32,27 @@ if (progress) {
 function refreshResume() {
   resume.hidden = true;
   try {
-    const previous = JSON.parse(localStorage.getItem('study-hub-resume'));
-    const fallback = previous ? 'lectures/' + previous.id + '.html#' + previous.anchor : '';
-    const saved = new URL(localStorage.getItem('reader-position') || fallback, root);
+    let position = readSetting('reader-position');
+    if (!position) {
+      const previous = JSON.parse(readSetting('study-hub-resume'));
+      if (!previous) return;
+      position = 'lectures/' + previous.id + '.html#' + previous.anchor;
+    }
+    const saved = new URL(position, root);
+    const chapter = [...document.querySelectorAll('#results a')].find(a => a.href === saved.href);
+    const labels = {
+      '#lecture-overview': '핵심 요약', '#lecture-detail': '상세 요약',
+      '#lecture-comment': '타임스탬프', '#lecture-sources': '강의 자료'
+    };
+    const title = saved.hash && (chapter?.textContent || labels[saved.hash]);
     const link = [...document.querySelectorAll('nav a')].find(item => item.href === saved.origin + saved.pathname);
-    if (link && /^#(detail-\d+|lecture-(overview|detail|comment|sources))$/.test(saved.hash)) {
+    if (link && title) {
       resume.href = saved.href;
-      resume.textContent = link.querySelector('strong').textContent + ' 이어 읽기';
+      const name = link.querySelector('strong').textContent;
+      const sections = chapter?.parentElement.querySelectorAll('a[href*="#detail-"]');
+      const index = sections ? [...sections].indexOf(chapter) + 1 : 0;
+      resume.querySelector('b').textContent = index ? name + ' · ' + index + ' / ' + sections.length : name;
+      resume.querySelector('strong').textContent = title;
       resume.hidden = false;
     }
   } catch {}
