@@ -4,10 +4,10 @@ layout: null
 ---
 const lectures = ["lectures/mind-muscle-health-20240403.html", "lectures/hw4_kLaHOMg.html", "lectures/ENm40KZM1_g.html", "lectures/vNqK0GhTP6s.html", "lectures/ZCty0wvogDo.html", "lectures/2VTv6WW8Kn8.html", "lectures/kLizfh-5vuE.html"];
 const files = [
-  './', 'index.html', 'assets/reader.css?v=1de0ba11bbdb', 'assets/reader.js?v=1de0ba11bbdb',
+  './', 'index.html', 'assets/reader.css?v=bea838c327fd', 'assets/reader.js?v=bea838c327fd',
   'assets/fonts/pretendard-variable-subset.woff2', ...lectures, ...["assets/reader/0.webp", "assets/reader/1.webp", "assets/reader/2.webp", "assets/reader/3.webp", "assets/reader/4.webp", "assets/reader/5.webp", "assets/reader/6.webp", "assets/reader/book-180.png", "assets/reader/book-192.png", "assets/reader/book-32.png", "assets/reader/book-512.png", "assets/reader/book.svg"]
 ];
-const cacheName = 'study-home-static-reader-1de0ba11bbdb';
+const cacheName = 'study-home-static-reader-bea838c327fd';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(path => new Request(new URL(path, self.registration.scope), {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
