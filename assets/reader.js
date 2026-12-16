@@ -39,18 +39,6 @@ function readSetting(key) {
 function writeSetting(key, value) {
   try { localStorage.setItem(key, value); } catch { /* Keep controls usable for this visit. */ }
 }
-const sizeButton = document.querySelector('#size');
-function setSize(large) {
-  sizeButton.setAttribute('aria-pressed', String(large));
-  document.documentElement.style.fontSize = large ? '118%' : '';
-}
-setSize(readSetting('reader-large') === 'true');
-sizeButton.onclick = () => {
-  const large = sizeButton.getAttribute('aria-pressed') !== 'true';
-  setSize(large);
-  writeSetting('reader-large', String(large));
-};
-
 const query = document.querySelector('#query');
 const savedOnly = document.querySelector('#saved');
 const cards = [...document.querySelectorAll('article[data-key]')];
@@ -66,7 +54,7 @@ function filterLessons() {
 }
 function updateSave(button, active) {
   button.setAttribute('aria-pressed', String(active));
-  button.textContent = active ? '저장됨' : '저장';
+  button.title = active ? '좋아요 취소' : '좋아요';
 }
 const buttons = document.querySelectorAll('[data-save]');
 for (const button of buttons) {
@@ -101,3 +89,37 @@ function openTarget() {
 }
 addEventListener('hashchange', openTarget);
 openTarget();
+
+function commentText() {
+  const times = new Map();
+  for (const link of document.querySelectorAll('#timeline a')) {
+    const seconds = Number(new URL(link.href).searchParams.get('t').replace('s', ''));
+    const stamp = link.querySelector('time').textContent;
+    const title = link.textContent.slice(stamp.length).trim();
+    times.set(seconds, stamp.padStart(5, '0') + ' ' + title);
+  }
+  return [...times.entries()].sort(([a], [b]) => a - b).map(([, line]) => line).join('\n');
+}
+
+const copyTimes = document.querySelector('#copy-times');
+if (copyTimes) {
+  const status = document.querySelector('#copy-status');
+  const manual = document.querySelector('#lecture-comment textarea');
+  let timer;
+  copyTimes.onclick = async () => {
+    clearTimeout(timer);
+    const text = commentText();
+    manual.hidden = true;
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = '복사했습니다';
+      timer = setTimeout(() => { status.textContent = ''; }, 2000);
+    } catch {
+      manual.value = text;
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+      status.textContent = '선택한 내용을 복사해 주세요';
+    }
+  };
+}

@@ -6,7 +6,7 @@ import re
 from html import escape
 from pathlib import Path
 
-from build_compact_lectures import block_html, case_html, editor_html, point_html
+from build_compact_lectures import block_html, case_html, point_html
 from reading_text import reading_minutes
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +22,20 @@ LESSONS = {
 }
 
 
+HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.6C10 19 3 14.1 3 8.9A5 5 0 0 1 12 5.8 5 5 0 0 1 21 8.9C21 14.1 14 19 12 20.6Z"/></svg>'
+COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3.5"/><path d="M15.5 5V4.8A2.8 2.8 0 0 0 12.7 2H5.8A3.8 3.8 0 0 0 2 5.8v6.9A2.8 2.8 0 0 0 4.8 15.5H5"/></svg>'
+
+
+def apply_book(records):
+    manuscript = (ROOT / 'data/reader_book.txt').read_text()
+    for chapter in manuscript.split('# ')[1:]:
+        key, body = chapter.strip().split('\n', 1)
+        for section, prose in zip(records[key]['detail'], body.split('\n\n'), strict=True):
+            section['p'] = prose.splitlines()
+            section.pop('highlight', None)
+        records[key]['intro'] = [{'kind': 'points', 'h': '핵심 요약', 'items': GUIDES[key][-1]}]
+
+
 def page(title, body, base='', description='김주환의 마음근력 강의'):
     return f"""<!doctype html>
 <html lang="ko"><head>
@@ -32,7 +46,7 @@ def page(title, body, base='', description='김주환의 마음근력 강의'):
 <link rel="manifest" href="{base}manifest.webmanifest">
 <link rel="stylesheet" href="{base}assets/reader.css">
 <script defer src="{base}assets/reader.js"></script></head>
-<body><header><a href="{base}index.html">내면의 서재</a><button id="size" aria-pressed="false">큰 글씨</button></header>
+<body><header><a href="{base}index.html">내면의 서재</a></header>
 <main>{body}</main></body></html>"""
 
 
@@ -56,22 +70,13 @@ def lecture(row, record):
     name, lead = LESSONS[key]
     title = escape(row['title'])
     video = row.get('video_url') or 'https://www.youtube.com/watch?v=' + key
-    question, exercise, target, titles, edits = GUIDES[key]
-    for before, after in edits:
-        original = json.dumps(record, ensure_ascii=False)
-        if before not in original:
-            raise ValueError(f'{key}: review changed source {before}')
-        record = json.loads(original.replace(before, after))
-    points = [item for block in record['intro'] if block['kind'] == 'points'
-              for item in block['items']]
-    summary = ''.join(point_html(item) for item in points[1:])
+    question, exercise, target, titles, points = GUIDES[key]
+    summary = ''.join(point_html(item) for item in points)
     toc, paragraphs = [], []
     for index, section in enumerate(record['detail'], 1):
         heading = escape(titles[index - 1])
         toc.append(f'<li><a href="#detail-{index}">{heading}</a></li>')
         paragraphs.append(f'<h3 id="detail-{index}">{heading}</h3>')
-        if key == 'mind-muscle-health-20240403' and index in (2, 3):
-            paragraphs.append('<small>아래는 강연자의 설명이에요. 관련 연구의 원문은 별도로 검증하지 않았어요.</small>')
         for paragraph in section['p']:
             if isinstance(paragraph, dict) and 'image' in paragraph:
                 continue
@@ -86,7 +91,7 @@ def lecture(row, record):
     neighbors = ''.join(f'<a href="{order[i]}.html">{label} · {LESSONS[order[i]][0]}</a>'
                         for i, label in [(position-1, '이전'), (position+1, '다음')] if 0 <= i < len(order))
     body = f"""<div id="progress"></div>
-<div class="tools"><a href="../index.html">‹ 강의 목록</a><button data-save="{key}" aria-pressed="false">저장</button></div>
+<div class="tools"><a href="../index.html">‹ 강의 목록</a><button data-save="{key}" aria-label="좋아요" aria-pressed="false">{HEART}</button></div>
 <div class="chapter c{position}"><i aria-hidden="true"></i><div><small>김주환 · 읽기 {reading_minutes(record)}분</small><h1>{name}</h1></div></div>
 <h2 class="question">{question}</h2><p class="lead">{lead}</p>
 <a class="video" href="{escape(video)}">▶ 원본 영상 · {title}</a>
@@ -95,9 +100,11 @@ def lecture(row, record):
 <section id="lecture-detail"><h2>상세 요약</h2>
 <details><summary>목차</summary><ol>{''.join(toc)}</ol></details>{''.join(paragraphs)}</section>
 <aside id="practice"><strong>오늘의 연습</strong><p>{exercise}</p><a href="#detail-{target}">관련 내용 다시 읽기 ↑</a></aside>
-<section id="lecture-comment"><span id="lecture-sessions"></span><details class="times" id="timeline">
+<section id="lecture-comment"><span id="lecture-sessions"></span>
+<button id="copy-times" aria-label="유튜브 댓글용 타임스탬프 복사" title="타임스탬프 복사">{COPY}</button>
+<div id="copy-status" role="status"></div><textarea hidden readonly aria-label="복사할 타임스탬프"></textarea><details class="times" id="timeline">
 <summary>타임스탬프</summary>{timeline(record['timeline'], video)}</details></section>
-<details id="lecture-sources"><summary>출처와 편집자 주</summary><ul>{sources}</ul>{editor_html(record.get('editor'))}</details>
+<details id="lecture-sources"><summary>출처</summary><ul>{sources}</ul></details>
 <footer>{neighbors}</footer><a href="../index.html">강의 목록으로</a><a class="top" href="#lecture-detail">목차 ↑</a>"""
     return page(row['title'], body, '../', lead)
 
@@ -105,6 +112,7 @@ def lecture(row, record):
 def pages():
     rows = {row['id']: row for row in json.loads((ROOT / 'lectures.json').read_text())}
     records = json.loads((ROOT / 'data/lecture_compact.json').read_text())
+    apply_book(records)
     links = []
     for key, (name, lead) in LESSONS.items():
         row = rows[key]
@@ -114,7 +122,7 @@ def pages():
         links.append(f'<article class="c{position}" data-key="{key}" data-terms="{escape(row["title"] + " " + " ".join(titles))}">'
                      f'<a href="{path}"><i aria-hidden="true"></i><div><strong>{name}</strong>'
                      f'<span>{question}</span><small>읽기 {reading_minutes(records[key])}분</small></div></a>'
-                     f'<button data-save="{key}" aria-label="{name} 저장" aria-pressed="false">저장</button></article>')
+                     f'<button data-save="{key}" aria-label="{name} 좋아요" aria-pressed="false">{HEART}</button></article>')
         yield path, lecture(row, records[key])
     def track(keys):
         return '<div class="track">' + '<b aria-hidden="true">→</b>'.join(
@@ -128,7 +136,7 @@ def pages():
 <section class="map"><h2>사랑과 존중으로 가는 두 길</h2>
 {track(keys[1:4])}{track(keys[4:])}</section>
 <h2>강의 찾기</h2><div class="tools"><input id="query" type="search" aria-label="강의 검색" placeholder="제목, 질문, 소제목 검색">
-<button id="saved" aria-pressed="false">저장한 강의</button></div>
+<button id="saved" aria-label="좋아요한 강의만 보기" aria-pressed="false">{HEART}</button></div>
 <p id="empty" role="status" hidden>조건에 맞는 강의가 없어요. <button id="reset">전체 보기</button></p>
 <nav aria-label="강의 목록">{''.join(links)}</nav>""")
     yield '404.html', page('강의 안내', '<h1>강의가 정리됐어요</h1><a href="/study_hub/">마음근력 강의 보기</a>', '/study_hub/')
