@@ -43,7 +43,7 @@ h1 { font-size: clamp(1.85rem, 4vw, 2.65rem); }
 p { text-wrap: pretty; }
 a { color: var(--accent); text-underline-offset: .24em; }
 nav a { text-decoration: none; color: inherit; }
-a:focus-visible,summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+a:focus-visible,summary:focus-visible,button:focus-visible,textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .icon { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .cover { width: 100%; height: auto; display: block; object-fit: cover; border-radius: var(--curve); }
 .front { max-width: 64rem; margin: auto; }
@@ -110,7 +110,7 @@ figcaption,.example h3 { font-size: 1.12em; font-weight: 720; line-height: 1.5; 
 #practice h2 { margin: 0 0 8px; color: var(--accent); font-size: 1.15em; }
 .notes { line-height: 1.72; color: var(--sub); }
 .notes details { border-bottom: 1px solid var(--line); }
-.notes summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 620; padding: 18px 0; list-style: none; }
+.notes summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 620; padding: 18px 0; list-style: none; border-radius: 12px; color: var(--text); font-size: 1.06rem; min-height: 60px; }
 .notes summary::-webkit-details-marker { display: none; }
 .notes details[open] { padding-bottom: 1rem; }
 .notes details[open] summary .icon { transform: rotate(180deg); }
@@ -147,3 +147,52 @@ figcaption,.example h3 { font-size: 1.12em; font-weight: 720; line-height: 1.5; 
   nav a:hover,.front a:hover h2,.notes summary:hover { color: var(--accent); }
   .front a:hover .cover { filter: brightness(.94); }
 }
+
+/* Video notes share the reading column and keep the two actions separate. */
+.notes summary .icon { color: var(--sub); }
+.notes #lecture-sessions {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--surface); padding: 16px 18px; border-radius: 18px;
+  text-decoration: none; font-weight: 620; line-height: 1.5;
+}
+.notes button {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font: inherit; font-size: .95rem; font-weight: 640; letter-spacing: inherit;
+  color: var(--accent); background: var(--tint); cursor: pointer;
+  border: 0; border-radius: 16px; min-height: 46px; width: 100%; margin-top: 10px;
+}
+.stamps h3 { color: var(--text); margin: 1.8rem 0 .4rem; font-size: 1.1rem; line-height: 1.5; }
+.stamps .stamp-detail { margin-top: 2.5rem; color: var(--accent); font-size: .92rem; }
+.stamps .stamp-detail + h3 { margin-top: .4rem; }
+.stamp { display: flex; align-items: center; gap: 6px; }
+.stamp + .stamp { border-top: 1px solid var(--line); }
+.stamp a {
+  flex: 1; display: flex; align-items: baseline; padding: 14px 0;
+  line-height: 1.55; text-decoration: none; color: var(--text);
+}
+.stamp time { color: var(--accent); font-size: .91rem; font-weight: 630; flex: none; }
+.notes .copy-link { background: transparent; color: var(--sub); width: 44px; min-height: 44px; margin: 0; flex: none; }
+.notes button:active { opacity: .7; }
+@media (hover:hover) {
+  .stamp a:hover span, .notes #lecture-sessions:hover { text-decoration: underline; }
+  .notes button:hover { background: var(--accent); color: var(--canvas); }
+}
+.copy-status:not(:empty) {
+  position: fixed; z-index: 3; inset-inline: 12px; bottom: calc(22px + env(safe-area-inset-bottom));
+  width: fit-content; max-width: calc(100% - 24px); margin: auto; padding: 12px 18px;
+  background: var(--text); color: var(--canvas); border-radius: 18px;
+  font-size: .94rem; pointer-events: none;
+}
+.notes dialog {
+  width: min(26rem, 92vw); padding: 22px; background: var(--canvas);
+  border: 0; border-radius: var(--curve); color: var(--text);
+}
+.notes dialog::backdrop { background: rgb(9 17 34 / 48%); }
+.notes textarea {
+  display: block; width: 100%; margin: 14px 0; padding: 12px; font: inherit;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+}
+.synopsis { padding-bottom: 10px; color: var(--text); font-size: 1.075rem; line-height: 1.8; }
+.synopsis h3 { margin: 1.5rem 0 .4rem; color: var(--accent); font-size: .95rem; }
+#lecture-overview .copy-all { margin-top: 6px; }
+.synopsis .duration { white-space: nowrap; }

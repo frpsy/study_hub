@@ -83,3 +83,32 @@ test('cached chapters and old passage links work offline', async ({page, context
   await expect(page.locator('#timeline')).toBeInViewport();
   await expect(page.locator('time').first()).toBeVisible();
 });
+
+test('copy the three-part summary, timestamp text and a video deep link', async ({page, context}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
+  await page.goto(origin + '/lectures/mind-muscle-health-20240403.html#overview');
+  const read = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole('button', {name:'요약 전체 복사'}).click();
+  const paragraphs = await page.locator('.synopsis p').allTextContents();
+  expect(await read()).toEqual(['서론','본론','결론'].map((h,i) => h+'\n'+paragraphs[i]).join('\n\n'));
+  await page.locator('#timeline').click();
+  await page.getByRole('button', {name:'타임스탬프 전체 복사'}).click();
+  const stamps = await read();
+  expect(stamps).toContain('0:11 강의 구성과 두 훈련의 뜻');
+  expect(stamps.split('\n').filter(line => /^\d+:/.test(line))).toHaveLength(await page.locator('time').count());
+  const last = page.locator('.stamp').last();
+  await last.locator('button').click();
+  expect(await read()).toBe(await last.locator('a').getAttribute('href'));
+  await expect(page.getByRole('status')).toContainText('영상 링크');
+});
+
+test('manual copy selects text and dismisses without leaving the page', async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {value:undefined}));
+  await page.goto(origin + '/lectures/mind-muscle-health-20240403.html#lecture-comment');
+  await page.locator('.copy-link').first().click();
+  const field = page.locator('dialog textarea');
+  await expect(field).toHaveValue(/&t=11s$/);
+  expect(await field.evaluate(el => el.selectionEnd-el.selectionStart === el.value.length)).toBe(true);
+  await page.getByRole('button', {name:'닫기'}).click();
+  await expect(page.locator('dialog')).toHaveCount(0);
+});
