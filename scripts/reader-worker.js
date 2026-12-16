@@ -1,5 +1,5 @@
 const lectures = /*LECTURES*/;
-const files = ['./', 'index.html', 'reader-index.json?v=VERSION', 'assets/reader-leaf.svg', 'assets/reader-hills.svg', 'assets/reader.css?v=VERSION', 'assets/reader.js?v=VERSION',
+const files = ['./', 'index.html', 'assets/reader-leaf.svg', 'assets/fonts/reader-headlines.woff2', 'assets/reader.css?v=VERSION', 'assets/reader.js?v=VERSION',
   'assets/fonts/pretendard-variable-subset.woff2', ...lectures];
 const cacheName = 'study-home-static-reader-VERSION';
 self.addEventListener('install', event => {

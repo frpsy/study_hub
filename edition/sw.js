@@ -3,9 +3,9 @@ permalink: /sw.js
 layout: null
 ---
 const lectures = ["lectures/mind-muscle-health-20240403.html", "lectures/hw4_kLaHOMg.html", "lectures/ENm40KZM1_g.html", "lectures/vNqK0GhTP6s.html", "lectures/ZCty0wvogDo.html", "lectures/2VTv6WW8Kn8.html", "lectures/kLizfh-5vuE.html"];
-const files = ['./', 'index.html', 'reader-index.json?v=5c66aa905731', 'assets/reader-leaf.svg', 'assets/reader-hills.svg', 'assets/reader.css?v=5c66aa905731', 'assets/reader.js?v=5c66aa905731',
+const files = ['./', 'index.html', 'assets/reader-leaf.svg', 'assets/fonts/reader-headlines.woff2', 'assets/reader.css?v=d2a0b59067c6', 'assets/reader.js?v=d2a0b59067c6',
   'assets/fonts/pretendard-variable-subset.woff2', ...lectures];
-const cacheName = 'study-home-static-reader-5c66aa905731';
+const cacheName = 'study-home-static-reader-d2a0b59067c6';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(path => new Request(new URL(path, self.registration.scope), {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
