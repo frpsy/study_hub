@@ -99,7 +99,8 @@ test('reader rail, disclosure, and back to top on a phone', async ({page}) => {
   await expect(top).toBeHidden();
   await page.locator('#detail-3').evaluate(el => el.scrollIntoView());
   await expect(top).toBeVisible();
-  expect(await page.locator('#progress').boundingBox()).toMatchObject({x:0, y:59, width:393});
+  await expect(page.locator("header a")).toBeInViewport();
+  expect(await page.locator('#progress').boundingBox()).toMatchObject({x:16, y:119, width:361});
   const fraction = () => page.locator('#progress').evaluate(el => Number(el.style.getPropertyValue('--fraction')));
   await expect.poll(fraction).toBeGreaterThan(0);
   const before = await fraction();
