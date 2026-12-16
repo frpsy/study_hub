@@ -6,20 +6,31 @@ if ('serviceWorker' in navigator) {
 }
 if (progress) {
   const headings = [...document.querySelectorAll('h3[id]')];
+  const end = document.querySelector('#practice');
+  const edge = document.querySelector('.reading-edge');
+  let previousSection;
   function updateReading() {
-    const distance = document.documentElement.scrollHeight - innerHeight;
-    progress.style.transform = 'scaleX(' + Math.min(1, scrollY / Math.max(distance, 1)) + ')';
-    const section = headings.filter(item => item.getBoundingClientRect().top <= 100).pop();
-    if (section) {
-      try {
-        localStorage.setItem('reader-position', location.pathname + '#' + section.id);
-      } catch {}
+    const offset = Math.max(0, scrollY);
+    const distance = end.getBoundingClientRect().bottom + scrollY - innerHeight;
+    const fraction = Math.min(1, offset / Math.max(distance, 1));
+    progress.style.setProperty('--fraction', fraction);
+    const threshold = edge.offsetHeight + 72;
+    const section = headings.filter(item => item.getBoundingClientRect().top <= threshold).pop();
+    if (section && previousSection !== section) {
+      previousSection = section;
+      writeSetting('reader-position', location.pathname + '#' + section.id);
     }
   }
   addEventListener('scroll', updateReading, {passive: true});
   addEventListener('resize', updateReading);
+  addEventListener('pageshow', updateReading);
+  new ResizeObserver(updateReading).observe(document.body);
   updateReading();
 } else if (resume) {
+  addEventListener('pageshow', refreshResume);
+}
+function refreshResume() {
+  resume.hidden = true;
   try {
     const previous = JSON.parse(localStorage.getItem('study-hub-resume'));
     const fallback = previous ? 'lectures/' + previous.id + '.html#' + previous.anchor : '';
@@ -82,13 +93,20 @@ if (query) {
     query.focus();
   };
 }
-function openTarget() {
-  const target = document.querySelector('#timeline');
-  if (target && ['#timeline', '#lecture-comment', '#lecture-sessions'].includes(location.hash)) target.open = true;
-  if (progress && location.hash === '#lecture-detail') document.querySelector('#lecture-detail details').open = true;
+function openTarget(hash) {
+  if (!progress) return;
+  if (['#timeline', '#lecture-comment', '#lecture-sessions'].includes(hash)) {
+    document.querySelector('#timeline').open = true;
+  }
+  if (hash === '#outline') document.querySelector('#outline').open = true;
+  if (hash === '#lecture-sources') document.querySelector(hash).open = true;
 }
-addEventListener('hashchange', openTarget);
-openTarget();
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (link) openTarget(link.hash);
+});
+addEventListener('hashchange', () => openTarget(location.hash));
+openTarget(location.hash);
 
 function commentText() {
   const times = new Map();
@@ -123,3 +141,17 @@ if (copyTimes) {
     }
   };
 }
+
+const backTop = document.querySelector('#back-top');
+function updateTopButton() {
+  backTop.hidden = scrollY < innerHeight * 0.85;
+}
+backTop.onclick = () => {
+  document.querySelector('header').focus({preventScroll: true});
+  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+  scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+};
+addEventListener('scroll', updateTopButton, {passive: true});
+addEventListener('resize', updateTopButton);
+addEventListener('pageshow', updateTopButton);
+updateTopButton();
