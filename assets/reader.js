@@ -1,3 +1,4 @@
+const normalize = text => text.normalize('NFC').toLowerCase().replace(/\s/g, '');
 const progress = document.querySelector('#progress');
 const resume = document.querySelector('#resume');
 const root = new URL('../', document.currentScript.src);
@@ -5,7 +6,19 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register(new URL('sw.js', root));
 }
 if (progress) {
-  const headings = [...document.querySelectorAll('h3[id]')];
+  const headings = [...document.querySelectorAll('#lecture-detail h3[id]')];
+  const chapters = document.querySelector('#chapters') || document.createElement('ol');
+  const links = [...document.querySelectorAll('.jump a')];
+  const detail = links.findIndex(link => link.hash === '#lecture-detail');
+  links.splice(detail + 1, 0, ...document.querySelectorAll('#outline a'));
+  for (const link of links) {
+    const li = document.createElement('li');
+    li.append(link.cloneNode(true));
+    chapters.append(li);
+  }
+  const anchors = [...chapters.querySelectorAll('a')];
+  const targets = anchors.map(a => document.querySelector(a.hash));
+  let current;
   const end = document.querySelector('#practice');
   const edge = document.querySelector('.reading-edge');
   let previousSection;
@@ -15,7 +28,14 @@ if (progress) {
     const fraction = Math.min(1, offset / Math.max(distance, 1));
     progress.style.setProperty('--fraction', fraction);
     const threshold = edge.offsetHeight + 72;
-    const section = headings.filter(item => item.getBoundingClientRect().top <= threshold).pop();
+    const index = targets.findLastIndex(item => item.getBoundingClientRect().top <= threshold);
+    if (current !== index) {
+      anchors[current]?.removeAttribute('aria-current');
+      anchors[index]?.setAttribute('aria-current', 'location');
+      current = index;
+    }
+    const section = targets[index];
+    if (!headings.includes(section)) return;
     if (section && previousSection !== section) {
       previousSection = section;
       writeSetting('reader-position', location.pathname + '#' + section.id);
@@ -28,6 +48,13 @@ if (progress) {
   updateReading();
 } else if (resume) {
   addEventListener('pageshow', refreshResume);
+  document.querySelector('#clear-resume')?.addEventListener('click', () => {
+    for (const key of ['reader-position', 'study-hub-resume']) {
+      try { localStorage.removeItem(key); } catch {}
+    }
+    resume.hidden = true;
+    document.querySelector('#query').focus({preventScroll:true});
+  });
 }
 function refreshResume() {
   resume.hidden = true;
@@ -45,7 +72,7 @@ function refreshResume() {
       '#lecture-comment': '타임스탬프', '#lecture-sources': '강의 자료'
     };
     const title = saved.hash && (chapter?.textContent || labels[saved.hash]);
-    const link = [...document.querySelectorAll('nav a')].find(item => item.href === saved.origin + saved.pathname);
+    const link = [...document.querySelectorAll('article > a')].find(item => item.origin === saved.origin && item.pathname === saved.pathname);
     if (link && title) {
       resume.href = saved.href;
       const name = link.querySelector('strong').textContent;
@@ -69,13 +96,37 @@ const savedOnly = document.querySelector('#saved');
 const cards = [...document.querySelectorAll('article[data-key]')];
 function filterLessons() {
   if (!query) return;
-  const term = query.value.replace(/\s/g, '').toLowerCase();
+  const term = normalize(query.value);
   const only = savedOnly.getAttribute('aria-pressed') === 'true';
   for (const card of cards) {
-    const text = (card.querySelector('a').textContent + card.dataset.terms).replace(/\s/g, '').toLowerCase();
-    card.hidden = !text.includes(term) || (only && !card.querySelector('[aria-pressed=true]'));
+    const link = card.querySelector('a');
+    const match = normalize(link.textContent + card.dataset.terms).includes(term);
+    card.hidden = !match || (only && !card.querySelector('[aria-pressed=true]'));
+    const parts = document.querySelector(`[data-lesson="${card.dataset.key}"]`).querySelectorAll('a + a');
+    const hits = term && !card.hidden ? [...parts].filter(a => normalize(a.textContent).includes(term)) : [];
+    const destination = new URL(link.href);
+    destination.hash = hits[0]?.hash || '';
+    link.href = destination.href;
+    card.querySelector('.matches')?.remove();
+    if (hits.length) {
+      const matches = document.createElement('div');
+      matches.className = 'matches';
+      for (const part of hits) {
+        const jump = document.createElement('a');
+        jump.textContent = part.textContent + ' ↗';
+        jump.href = part.href;
+        matches.append(jump);
+      }
+      card.append(matches);
+    }
   }
-  document.querySelector('#empty').hidden = cards.some(card => !card.hidden);
+  const count = cards.filter(card => !card.hidden).length;
+  const counter = document.querySelector('#count');
+  if (counter) counter.textContent = count + '개';
+  document.querySelector('#empty').hidden = count > 0;
+  const filters = {term: query.value, only};
+  try { history.replaceState({...history.state, filters}, ''); } catch {}
+  try { sessionStorage.setItem('reader-list', JSON.stringify(filters)); } catch {}
 }
 function updateSave(button, active) {
   button.setAttribute('aria-pressed', String(active));
@@ -95,7 +146,28 @@ addEventListener('pageshow', () => {
   filterLessons();
 });
 if (query) {
+  let filters = history.state?.filters;
+  if (!filters && location.hash === '#library') {
+    try { filters = JSON.parse(sessionStorage.getItem('reader-list')); } catch {}
+  }
+  if (filters) {
+    query.value = filters.term;
+    savedOnly.setAttribute('aria-pressed', String(filters.only));
+  }
+  const map = document.querySelector('.map');
+  document.addEventListener('click', event => {
+    if (map && !map.contains(event.target)) map.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && map?.open) {
+      map.open = false;
+      map.querySelector('summary').focus();
+    }
+  });
   query.oninput = filterLessons;
+  query.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing) query.blur();
+  };
   savedOnly.onclick = () => {
     savedOnly.setAttribute('aria-pressed', String(savedOnly.getAttribute('aria-pressed') !== 'true'));
     filterLessons();
@@ -106,6 +178,9 @@ if (query) {
     filterLessons();
     query.focus();
   };
+}
+if (progress) {
+  for (const link of document.querySelectorAll('main a[href="../index.html"]')) link.hash = 'library';
 }
 function openTarget(hash) {
   if (!progress) return;
@@ -178,7 +253,7 @@ const preferences = document.querySelector('#preferences');
 const dock = document.querySelector('.dock');
 dock.querySelector(progress ? '[data-panel=lessons]' : '[data-panel=home]').setAttribute('aria-current', 'page');
 
-const normalize = text => text.toLowerCase().replace(/\s/g, '');
+
 function showResults() {
   const term = normalize(find.value);
   const likes = panel.dataset.mode === 'likes';
@@ -188,7 +263,7 @@ function showResults() {
     for (const part of parts) part.hidden = !term || !normalize(part.textContent).includes(term);
     item.hidden = likes
       ? readSetting('reader-save-' + item.dataset.lesson) !== 'true'
-      : !normalize(lesson.textContent).includes(term) && parts.every(part => part.hidden);
+      : !normalize(lesson.textContent + item.dataset.terms).includes(term) && parts.every(part => part.hidden);
     if (!item.hidden) count++;
   }
   empty.hidden = count > 0;
@@ -203,32 +278,69 @@ function syncSearchViewport() {
 }
 visibleViewport?.addEventListener('resize', syncSearchViewport);
 visibleViewport?.addEventListener('scroll', syncSearchViewport);
-find.addEventListener('input', showResults);
+find.addEventListener('input', () => {
+  showResults();
+  panel.scrollTop = 0;
+});
+function openPanel(mode, title) {
+  panel.dataset.mode = mode;
+  document.querySelector('#panel-title').textContent = title;
+  preferences.hidden = mode !== 'settings';
+  document.querySelector('#chapters')?.toggleAttribute('hidden', mode !== 'contents');
+  results.hidden = ['settings', 'contents'].includes(mode);
+  find.hidden = mode !== 'search';
+  find.value = '';
+  empty.hidden = true;
+  if (!results.hidden) showResults();
+  panel.showModal();
+  syncSearchViewport();
+  panel.scrollTop = 0;
+  if (!find.hidden) find.focus();
+  if (mode === 'contents') panel.querySelector('[aria-current]')?.scrollIntoView({block:'center'});
+}
 for (const button of dock.querySelectorAll('button')) {
   button.onclick = () => {
     const mode = button.dataset.panel;
     if (mode === 'home') return location.assign(new URL('index.html', root));
-    panel.dataset.mode = mode;
-    document.querySelector('#panel-title').textContent = button.getAttribute('aria-label');
-    preferences.hidden = mode !== 'settings';
-    results.hidden = !preferences.hidden;
-    find.hidden = mode !== 'search';
-    find.value = '';
-    empty.hidden = true;
-    if (preferences.hidden) showResults();
-    panel.showModal();
-    syncSearchViewport();
-    panel.scrollTop = 0;
-    if (!find.hidden) find.focus();
+    if (mode === 'lessons' && query) {
+      document.querySelector('#library').scrollIntoView();
+      return;
+    }
+    openPanel(mode, button.getAttribute('aria-label'));
   };
 }
+document.querySelector('#contents')?.addEventListener('click', () => openPanel('contents', '강의 목차'));
+const sizes = document.querySelectorAll('button[data-size]');
+function setSize(size) {
+  document.documentElement.dataset.size = size;
+  for (const button of sizes) button.setAttribute('aria-pressed', String(button.dataset.size === size));
+}
+for (const button of sizes) button.onclick = () => {
+  setSize(button.dataset.size);
+  writeSetting('reader-size', button.dataset.size);
+};
+addEventListener('pageshow', () => setSize(readSetting('reader-size') || 'normal'));
+addEventListener('storage', event => {
+  if (event.key === 'reader-position' && resume) refreshResume();
+  if (event.key?.startsWith('reader-save-')) {
+    for (const button of buttons) {
+      if (event.key === 'reader-save-' + button.dataset.save) updateSave(button, event.newValue === 'true');
+    }
+    filterLessons();
+    if (panel.open && panel.dataset.mode === 'likes') showResults();
+  }
+});
 document.querySelector('#dismiss').onclick = () => panel.close();
 panel.addEventListener('click', event => {
   if (event.target === panel) {
     const rect = panel.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) panel.close();
   }
-  if (event.target.closest('a')) panel.close();
+  const link = event.target.closest('a');
+  if (link) {
+    panel.close();
+    if (link.hash && link.pathname === location.pathname) openTarget(link.hash);
+  }
 });
 for (const bar of ['header', 'dock']) {
   const control = document.querySelector('#show-' + bar);

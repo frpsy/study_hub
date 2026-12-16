@@ -1,4 +1,5 @@
 """Build the public Jekyll edition from the preserved lecture catalog."""
+import hashlib
 import json
 from reader_copy import GUIDES
 from build_compact_lectures import figure_html
@@ -11,6 +12,11 @@ from reading_text import reading_minutes
 
 ROOT = Path(__file__).resolve().parents[1]
 EDITION = ROOT / 'edition'
+VERSION = hashlib.sha256(b''.join((ROOT / path).read_bytes() for path in (
+    'assets/reader.css', 'assets/reader.js', 'assets/reader-hills.svg',
+    'scripts/build_reader.py', 'scripts/reader_copy.py', 'data/reader_book.txt',
+    'data/lecture_compact.json', 'lectures.json'
+))).hexdigest()[:12]
 LESSONS = {
     'mind-muscle-health-20240403': ('마음근력의 기초', '감정을 조절하고 건강한 관계를 맺는 힘은 꾸준히 연습하며 기를 수 있어요.'),
     'hw4_kLaHOMg': ('용서', '상대에게 책임을 묻고 배상을 요구하면서도 내 마음속 미움은 내려놓을 수 있어요.'),
@@ -36,7 +42,7 @@ def apply_book(records):
         records[key]['intro'] = [{'kind': 'points', 'h': '핵심 요약', 'items': GUIDES[key][-1]}]
 
 
-def navigation(base):
+def navigation(base, rows):
     icons = {
         'home': ('홈', 'M3 10 12 3l9 7v10H15v-7H9v7H3Z'),
         'lessons': ('강의', 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'),
@@ -49,19 +55,23 @@ def navigation(base):
         icon = HEART if not path else f'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="{path}"/></svg>'
         controls.append(f'<button data-panel="{action}" aria-label="{label}">{icon}{label}</button>')
     lessons = []
-    for key, (name, _) in LESSONS.items():
+    for key, (name, lead) in LESSONS.items():
         question, _, _, titles, _ = GUIDES[key]
         url = f'{base}lectures/{key}.html'
         parts = ''.join(f'<a hidden href="{url}#detail-{i}">{escape(title)}</a>'
                         for i, title in enumerate(titles, 1))
-        lessons.append(f'<li data-lesson="{key}"><a href="{url}"><strong>{name}</strong> · {escape(question)}</a>{parts}</li>')
+        lessons.append(f'<li data-lesson="{key}" data-terms="{escape(lead + " " + rows[key]["title"])}"><a href="{url}"><strong>{name}</strong> · {escape(question)}</a>{parts}</li>')
     return f"""
 <div class="dock" role="navigation" aria-label="하단 메뉴">{''.join(controls)}</div>
 <dialog id="panel" aria-labelledby="panel-title">
 <div class="panel-header"><div class="tools"><h2 id="panel-title"></h2><button id="dismiss" aria-label="닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <input hidden type="search" id="find" aria-label="강의와 소제목 검색" placeholder="강의명이나 소제목 검색">
 </div>
+<ol id="chapters" hidden></ol>
 <div id="preferences" hidden>
+<fieldset><legend>본문 글자 크기</legend><div class="sizes">
+<button data-size="small">작게</button><button data-size="normal">보통</button><button data-size="large">크게</button>
+</div></fieldset>
 <label>상단 바 표시<input type="checkbox" role="switch" id="show-header"></label>
 <label>하단 메뉴 표시<input type="checkbox" role="switch" id="show-dock"></label>
 </div>
@@ -70,8 +80,10 @@ def navigation(base):
 </dialog>"""
 
 
-def page(title, body, base='', description='김주환의 마음근력 강의'):
+def page(rows, title, body, base='', description='김주환의 마음근력 강의'):
     progress = '<div id="progress" aria-hidden="true"></div>' if base == '../' else ''
+    action = ('<button id="contents" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg>목차</button>'
+              if progress else '<a class="browse" href="#library">강의 목록 ↓</a>' if not base else '')
     return f"""<!doctype html>
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -79,14 +91,16 @@ def page(title, body, base='', description='김주환의 마음근력 강의'):
 <meta name="description" content="{escape(description)}">
 <link rel="icon" type="image/svg+xml" href="{base}assets/reader-leaf.svg">
 <link rel="manifest" href="{base}manifest.webmanifest">
-<script>try {{ for (const bar of ['header', 'dock']) {{
+<noscript><style>.dock, [data-save], #contents, #copy-times, .filters, #count {{ display:none!important }}</style></noscript>
+<script>try {{ document.documentElement.dataset.size = localStorage.getItem('reader-size') || 'normal'; for (const bar of ['header', 'dock']) {{
   document.documentElement.classList.toggle('hide-' + bar, localStorage.getItem('reader-hide-' + bar) === 'true');
 }} }} catch {{}}</script>
-<link rel="stylesheet" href="{base}assets/reader.css">
-<script defer src="{base}assets/reader.js"></script></head>
-<body><div class="reading-edge"><header tabindex="-1"><a href="{base}index.html">내면의 서재</a></header>{progress}</div>
+<link rel="preload" href="{base}assets/fonts/pretendard-variable-subset.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{base}assets/reader.css?v={VERSION}">
+<script defer src="{base}assets/reader.js?v={VERSION}"></script></head>
+<body><div class="reading-edge"><header tabindex="-1"><a href="{base}index.html">내면의 서재</a>{action}</header>{progress}</div>
 <main>{body}</main>
-{navigation(base)}
+{navigation(base, rows)}
 <button id="back-top" aria-label="맨 위로 가기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11.5 12 4.5 19 11.5M12 5v15"/></svg></button></body></html>"""
 
 
@@ -105,7 +119,7 @@ def timeline(text, video):
     return ''.join(lines)
 
 
-def lecture(row, record):
+def lecture(rows, row, record):
     key = row['id']
     name, lead = LESSONS[key]
     title = escape(row['title'])
@@ -131,9 +145,9 @@ def lecture(row, record):
     neighbors = ''.join(f'<a href="{order[i]}.html">{label} · {LESSONS[order[i]][0]}</a>'
                         for i, label in [(position-1, '이전'), (position+1, '다음')] if 0 <= i < len(order))
     body = f"""<div class="tools"><a href="../index.html">‹ 강의 목록</a><button data-save="{key}" aria-label="좋아요" aria-pressed="false">{HEART}</button></div>
-<div class="chapter c{position}"><i aria-hidden="true"></i><div><small>김주환 · 읽기 {reading_minutes(record)}분</small><h1>{name}</h1></div></div>
+<div class="chapter c{position}"><i aria-hidden="true"></i><div><small>{position+1:02} / {len(order):02}　 김주환 · 읽기 {reading_minutes(record)}분</small><h1>{name}</h1></div></div>
 <h2 class="question">{question}</h2><p class="lead">{lead}</p>
-<a class="video" href="{escape(video)}">▶ 원본 영상 · {title}</a>
+<a class="video" href="{escape(video)}">▶ 원본 영상 보기 <span>{title}</span></a>
 <div class="jump"><a href="#lecture-overview">요약</a><a href="#lecture-detail">본문</a><a href="#practice">실천</a><a href="#lecture-comment">영상 구간</a></div>
 <section id="lecture-overview"><h2 id="overview">핵심 요약</h2><ul>{summary}</ul></section>
 <section id="lecture-detail"><h2>상세 요약</h2>
@@ -145,7 +159,7 @@ def lecture(row, record):
 <summary>타임스탬프</summary>{timeline(record['timeline'], video)}</details></section>
 <details id="lecture-sources"><summary>출처</summary><ul>{sources}</ul></details>
 <footer>{neighbors}</footer><a href="../index.html">강의 목록으로</a><a class="top" href="#outline">목차 ↑</a>"""
-    return page(row['title'], body, '../', lead)
+    return page(rows, row['title'], body, '../', lead)
 
 
 def pages():
@@ -158,31 +172,32 @@ def pages():
         path = f'lectures/{key}.html'
         position = len(links)
         question, _, _, titles, _ = GUIDES[key]
-        links.append(f'<article class="c{position}" data-key="{key}" data-terms="{escape(row["title"] + " " + " ".join(titles))}">'
+        links.append(f'<article class="c{position}" data-key="{key}" data-terms="{escape(row["title"] + " " + lead + " " + " ".join(titles))}">'
                      f'<a href="{path}"><i aria-hidden="true"></i><div><strong>{name}</strong>'
-                     f'<span>{question}</span><small>읽기 {reading_minutes(records[key])}분</small></div></a>'
+                     f'<span>{question}</span><small>{position+1:02}　·　읽기 {reading_minutes(records[key])}분</small></div></a>'
                      f'<button data-save="{key}" aria-label="{name} 좋아요" aria-pressed="false">{HEART}</button></article>')
-        yield path, lecture(row, records[key])
+        yield path, lecture(rows, row, records[key])
     def track(keys):
         return '<div class="track">' + '<b aria-hidden="true">→</b>'.join(
             f'<a href="lectures/{key}.html">{LESSONS[key][0]}</a>' for key in keys) + '</div>'
     keys = list(LESSONS)
-    yield 'index.html', page('마음근력', f"""
+    yield 'index.html', page(rows, '마음근력', f"""
 <section class="cover"><small>김주환의 내면소통 강의</small><h1>마음근력</h1>
-<p>나를 돌보고 관계를 가꾸는<br>여섯 가지 연습</p>
+<p>나를 돌보고 관계를 가꾸는 여섯 가지 연습</p>
 <a href="lectures/{keys[0]}.html">기초부터 읽기 →</a></section>
-<a id="resume" hidden>
+<div class="continue"><a id="resume" hidden>
 <div><small>이어 읽기 · <b></b></small><strong></strong></div>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-</a>
-<section class="map"><h2>사랑과 존중으로 가는 두 길</h2>
-{track(keys[1:4])}{track(keys[4:])}</section>
-<h2>강의 찾기</h2><div class="tools"><input id="query" type="search" aria-label="강의 검색" placeholder="제목, 질문, 소제목 검색">
-<button id="saved" aria-label="좋아요한 강의만 보기" aria-pressed="false">{HEART}</button></div>
+</a><button id="clear-resume" aria-label="이어 읽기 삭제">×</button></div>
+<section id="library"><div class="tools"><h2>강의 목록 <small id="count" role="status"></small></h2>
+<details class="map"><summary>추천 순서</summary><div><strong>사랑과 존중으로 가는 두 길</strong>
+{track(keys[1:4])}{track(keys[4:])}</div></details></div>
+<div class="tools filters"><input id="query" type="search" aria-label="강의 검색" placeholder="제목, 질문, 소제목 검색">
+<button id="saved" aria-label="좋아요한 강의만 보기" aria-pressed="false">{HEART} 좋아요</button></div>
 <p id="empty" role="status" hidden>조건에 맞는 강의가 없어요. <button id="reset">전체 보기</button></p>
-<nav aria-label="강의 목록">{''.join(links)}</nav>""")
-    yield '404.html', page('강의 안내', '<h1>강의가 정리됐어요</h1><a href="/study_hub/">마음근력 강의 보기</a>', '/study_hub/')
-    yield 'sw.js', (ROOT / 'scripts/reader-worker.js').read_text().replace(
+<nav aria-label="강의 목록">{''.join(links)}</nav></section>""")
+    yield '404.html', page(rows, '강의 안내', '<h1>강의가 정리됐어요</h1><a href="/study_hub/">마음근력 강의 보기</a>', '/study_hub/')
+    yield 'sw.js', (ROOT / 'scripts/reader-worker.js').read_text().replace('VERSION', VERSION).replace(
         '/*LECTURES*/', json.dumps([f'lectures/{key}.html' for key in LESSONS]))
 
 

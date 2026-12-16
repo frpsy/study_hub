@@ -1,4 +1,15 @@
-# 디자인 기준 (현행 v20)
+# 디자인 기준
+
+## 공개판 홈과 강의 읽기 (2026-12-16)
+
+GitHub Pages에서 제공하는 화면은 `scripts/build_reader.py`가 만든 `edition/`이다. 아래 v20 문서는 편집용 원본 사이트 기준이다. 공개판은 `assets/reader.css`, `assets/reader.js`, `scripts/reader-worker.js`를 고치고 `python3 scripts/build_reader.py`로 재생성한다. 정적 자산 버전과 오프라인 캐시 이름은 자동으로 바뀐다.
+
+- 홈에서 추천 순서는 접어 두고 검색과 강의 목록을 먼저 보여 준다. 검색에 맞는 소제목은 본문으로 연결한다. 강의 목록으로 돌아오면 탭 안에서 검색어와 좋아요 필터를 복원한다.
+- 강의 상단 목차는 해당 강의의 요약, 소제목, 연습, 영상 구간을 연결한다. 본문 목차와 영상 구간은 스크립트 없이도 펼칠 수 있다.
+- 글자 크기는 본문에 적용한다. 이어 읽기는 마지막 소제목만 기억하고 홈에서 삭제할 수 있다. 설정과 좋아요는 브라우저에만 저장한다.
+- 공개판 검사는 `bash scripts/pw_local.sh tests/reader.spec.cjs`로 실행한다.
+
+## 편집용 원본 v20
 
 > 현행 기준만 둔다. 2026-11-26 v16 개편 전까지의 기록(v10~v15, 블랙·레드·그레이, 조용한 서재, 옛 목차 버튼 등)은 `docs/archive/design-system-v10-v15-2026-11-26.md`에 그대로 보존했다. 그 이전은 `docs/archive/design-system-2026-11-07.md`에 있다. 개편 계획과 측정 기준선은 `docs/design-overhaul-plan-2026-11-26.md`.
 > 최종 기준은 `assets/css/*.css`(이 순서로 이어 붙여 `assets/site.css`를 만든다. 뒤 파일이 앞을 덮는다), `assets/site.js`, `assets/search.js`이다.
