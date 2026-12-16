@@ -51,13 +51,13 @@ test('find, save and revisit a lesson with large text', async ({page}) => {
   await page.goto(origin + '/index.html');
   await page.locator('#query').fill('체념');
   await expect(page.locator('article:visible strong')).toHaveText('수용');
-  await page.locator('article:visible button').click();
+  await page.locator('article:visible [data-save]').click();
   await page.reload();
   await page.locator('#saved').click();
   await expect(page.locator('article:visible strong')).toHaveText('수용');
   await page.evaluate(() => { document.documentElement.style.fontSize = '120%'; });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  await page.locator('article:visible a').click();
+  await page.locator('article:visible > a').click();
   await expect(page.locator('[data-save]')).toHaveAttribute('aria-pressed', 'true');
   await page.evaluate(() => { document.documentElement.style.fontSize = '120%'; });
   await expect(page.locator('figure').first()).toBeVisible();
@@ -166,4 +166,49 @@ test('mobile search stays usable with a short visible viewport', async ({page}) 
   await page.locator('#find').fill('체념');
   await page.locator('#results a').filter({hasText: '수용과 체념'}).click();
   await expect(page).toHaveURL(/ZCty0wvogDo.html#detail-2$/);
+});
+
+test('home results jump to the matching section and keep the list filters', async ({page}) => {
+  await page.setViewportSize({width: 360, height: 760});
+  await page.goto(origin + '/index.html');
+  const input = page.locator('#query');
+  await input.fill('체념');
+  const hit = page.locator('.matches a').first();
+  const hash = await hit.evaluate(a => a.hash);
+  await hit.click();
+  await expect(page.locator(hash)).toBeInViewport();
+  await page.locator('main .tools a').click();
+  await expect(input).toHaveValue('체념');
+  await expect(hit).toBeVisible();
+  await page.locator('#clear-resume').click();
+  await page.reload();
+  await expect(page.locator('#resume')).toBeHidden();
+});
+
+test('open the current chapter, jump to timestamps and enlarge text offline', async ({page, context}) => {
+  await page.setViewportSize({width: 320, height: 720});
+  await page.goto(origin + '/index.html');
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.locator('nav a').first().click();
+  await page.evaluate(() => document.fonts.ready);
+  const heading = page.locator('#detail-3');
+  await heading.evaluate(el => el.scrollIntoView());
+  // Click the sticky control where it is, without Playwright centering it first.
+  const y = await page.evaluate(() => scrollY);
+  const box = await page.locator('#contents').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  expect(await page.evaluate(() => scrollY)).toBe(y);
+  await expect(page.locator('#chapters [aria-current]')).toHaveText(await heading.textContent());
+  await page.locator('#chapters a[href="#lecture-comment"]').click();
+  await expect(page.locator('#timeline time').first()).toBeVisible();
+  const font = () => page.locator('#lecture-detail p').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  const before = await font();
+  await page.locator('[data-panel=settings]').click();
+  await page.locator('button[data-size=large]').click();
+  await page.locator('#dismiss').click();
+  await page.reload();
+  expect(await font()).toBeGreaterThan(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
