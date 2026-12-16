@@ -32,13 +32,27 @@ if (progress) {
 function refreshResume() {
   resume.hidden = true;
   try {
-    const previous = JSON.parse(localStorage.getItem('study-hub-resume'));
-    const fallback = previous ? 'lectures/' + previous.id + '.html#' + previous.anchor : '';
-    const saved = new URL(localStorage.getItem('reader-position') || fallback, root);
+    let position = readSetting('reader-position');
+    if (!position) {
+      const previous = JSON.parse(readSetting('study-hub-resume'));
+      if (!previous) return;
+      position = 'lectures/' + previous.id + '.html#' + previous.anchor;
+    }
+    const saved = new URL(position, root);
+    const chapter = [...document.querySelectorAll('#results a')].find(a => a.href === saved.href);
+    const labels = {
+      '#lecture-overview': '핵심 요약', '#lecture-detail': '상세 요약',
+      '#lecture-comment': '타임스탬프', '#lecture-sources': '강의 자료'
+    };
+    const title = saved.hash && (chapter?.textContent || labels[saved.hash]);
     const link = [...document.querySelectorAll('nav a')].find(item => item.href === saved.origin + saved.pathname);
-    if (link && /^#(detail-\d+|lecture-(overview|detail|comment|sources))$/.test(saved.hash)) {
+    if (link && title) {
       resume.href = saved.href;
-      resume.textContent = link.querySelector('strong').textContent + ' 이어 읽기';
+      const name = link.querySelector('strong').textContent;
+      const sections = chapter?.parentElement.querySelectorAll('a[href*="#detail-"]');
+      const index = sections ? [...sections].indexOf(chapter) + 1 : 0;
+      resume.querySelector('b').textContent = index ? name + ' · ' + index + ' / ' + sections.length : name;
+      resume.querySelector('strong').textContent = title;
       resume.hidden = false;
     }
   } catch {}
@@ -155,3 +169,66 @@ addEventListener('scroll', updateTopButton, {passive: true});
 addEventListener('resize', updateTopButton);
 addEventListener('pageshow', updateTopButton);
 updateTopButton();
+
+const panel = document.querySelector('#panel');
+const find = document.querySelector('#find');
+const results = document.querySelector('#results');
+const empty = document.querySelector('#no-results');
+const preferences = document.querySelector('#preferences');
+const dock = document.querySelector('.dock');
+dock.querySelector(progress ? '[data-panel=lessons]' : '[data-panel=home]').setAttribute('aria-current', 'page');
+
+const normalize = text => text.toLowerCase().replace(/\s/g, '');
+function showResults() {
+  const term = normalize(find.value);
+  const likes = panel.dataset.mode === 'likes';
+  let count = 0;
+  for (const item of results.children) {
+    const [lesson, ...parts] = item.querySelectorAll('a');
+    for (const part of parts) part.hidden = !term || !normalize(part.textContent).includes(term);
+    item.hidden = likes
+      ? readSetting('reader-save-' + item.dataset.lesson) !== 'true'
+      : !normalize(lesson.textContent).includes(term) && parts.every(part => part.hidden);
+    if (!item.hidden) count++;
+  }
+  empty.hidden = count > 0;
+  empty.textContent = likes ? '하트를 누른 강의가 여기에 표시됩니다.' : '검색 결과가 없습니다.';
+}
+find.addEventListener('input', showResults);
+for (const button of dock.querySelectorAll('button')) {
+  button.onclick = () => {
+    const mode = button.dataset.panel;
+    if (mode === 'home') return location.assign(new URL('index.html', root));
+    panel.dataset.mode = mode;
+    document.querySelector('#panel-title').textContent = button.getAttribute('aria-label');
+    preferences.hidden = mode !== 'settings';
+    results.hidden = !preferences.hidden;
+    find.hidden = mode !== 'search';
+    find.value = '';
+    empty.hidden = true;
+    if (preferences.hidden) showResults();
+    panel.showModal();
+    panel.scrollTop = 0;
+    if (!find.hidden) find.focus();
+  };
+}
+document.querySelector('#dismiss').onclick = () => panel.close();
+panel.addEventListener('click', event => {
+  if (event.target === panel) {
+    const rect = panel.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) panel.close();
+  }
+  if (event.target.closest('a')) panel.close();
+});
+for (const bar of ['header', 'dock']) {
+  const control = document.querySelector('#show-' + bar);
+  const apply = hidden => {
+    document.documentElement.classList.toggle('hide-' + bar, hidden);
+    control.checked = !hidden;
+  };
+  control.onchange = () => {
+    apply(!control.checked);
+    writeSetting('reader-hide-' + bar, String(!control.checked));
+  };
+  addEventListener('pageshow', () => apply(readSetting('reader-hide-' + bar) === 'true'));
+}
