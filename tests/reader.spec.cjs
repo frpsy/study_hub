@@ -45,3 +45,24 @@ for (const width of [320, 390, 1024]) {
     }
   });
 }
+
+test('find, save and revisit a lesson with large text', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 780});
+  await page.goto(origin + '/index.html');
+  await page.locator('#query').fill('체념');
+  await expect(page.locator('article:visible strong')).toHaveText('수용');
+  await page.locator('article:visible button').click();
+  await page.reload();
+  await page.locator('#saved').click();
+  await expect(page.locator('article:visible strong')).toHaveText('수용');
+  await page.locator('#size').click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.locator('article:visible a').click();
+  await expect(page.locator('#size')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('figure').first()).toBeVisible();
+  await page.locator('.jump a[href="#practice"]').click();
+  await expect(page.locator('#practice')).toBeInViewport();
+  await page.locator('.jump a[href="#timeline"]').click();
+  await expect(page.locator('#timeline time').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

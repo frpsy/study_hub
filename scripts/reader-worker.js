@@ -1,7 +1,7 @@
 const lectures = /*LECTURES*/;
 const files = ['./', 'index.html', 'assets/reader.css', 'assets/reader.js',
   'assets/fonts/pretendard-variable-subset.woff2', ...lectures];
-const cacheName = 'study-home-static-reader-v1';
+const cacheName = 'study-home-static-reader-v2';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
 });
