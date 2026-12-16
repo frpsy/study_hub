@@ -4,8 +4,9 @@
 
 GitHub Pages에서 제공하는 화면은 `scripts/build_reader.py`가 만든 `edition/`이다. 아래 v20 문서는 편집용 원본 사이트 기준이다. 공개판은 `assets/reader.css`, `assets/reader.js`, `scripts/reader-worker.js`를 고치고 `python3 scripts/build_reader.py`로 재생성한다. 정적 자산 버전과 오프라인 캐시 이름은 자동으로 바뀐다.
 
-- 공개판은 명조체 제호와 소제목, 고딕체 본문을 쓰며 강의 목록과 이전·다음 이동만 제공한다. 본문은 한 단으로 유지한다. 핵심 요약과 원본 영상, 타임스탬프, 출처는 글 끝에 둔다.
-- 제목용 글꼴은 @fontsource/nanum-myeongjo 5.3.1의 korean-800-normal을 제호와 제목에 쓰이는 글자로 줄인 것이다. 제목에 새 글자가 들어가면 reader-headlines.woff2의 포함 범위를 확인한다.
+- 공개판은 Pretendard Variable 한 가지로 제목과 본문의 위계를 구분한다. 본문은 한 단이며 강의 목록과 이전·다음 이동만 제공한다. 핵심 요약과 원본 영상, 타임스탬프, 출처는 글 끝에 둔다.
+- Adobe Spectrum의 파랑과 간격을 참고해 아이콘 배경은 #3b63fb, 밝은 화면의 강조 글자는 #274dea로 구분한다. 표지의 기본 반경은 24px이다. 강의 순서에 맞춘 WebP 이미지 7장은 생성 이미지다.
+- assets/reader/book.svg는 figma-squircle로 만든 외곽선에 펼친 책을 배치했다. 브라우저용 32px과 설치용 180·192·512px을 함께 관리한다. 본문 아이콘은 24 단위 좌표계에 선 굵기 2와 둥근 끝을 쓴다.
 - 공개판 검사는 `bash scripts/pw_local.sh tests/reader.spec.cjs`로 실행한다.
 
 ## 편집용 원본 v20
