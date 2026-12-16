@@ -55,14 +55,36 @@ test('find, save and revisit a lesson with large text', async ({page}) => {
   await page.reload();
   await page.locator('#saved').click();
   await expect(page.locator('article:visible strong')).toHaveText('수용');
-  await page.locator('#size').click();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '120%'; });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.locator('article:visible a').click();
-  await expect(page.locator('#size')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-save]')).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => { document.documentElement.style.fontSize = '120%'; });
   await expect(page.locator('figure').first()).toBeVisible();
   await page.locator('.jump a[href="#practice"]').click();
   await expect(page.locator('#practice')).toBeInViewport();
   await page.locator('.jump a[href="#timeline"]').click();
   await expect(page.locator('#timeline time').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('copy every lesson as chronological YouTube chapters', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {value: {
+      writeText: async text => { window.copied = text; }
+    }});
+  });
+  await page.goto(origin + '/index.html');
+  const urls = await page.locator('nav a').evaluateAll(items => items.map(a => a.href));
+  for (const url of urls) {
+    await page.goto(url);
+    await page.locator('#copy-times').click();
+    const text = await page.evaluate(() => window.copied);
+    const stamps = text.split('\n').map(line => {
+      expect(line).toMatch(/^\d+:\d\d(:\d\d)? .+/);
+      return line.split(' ')[0].split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
+    });
+    expect(stamps).toEqual([...new Set(stamps)].sort((a,b) => a-b));
+    expect(text.length).toBeLessThan(10000);
+  }
 });

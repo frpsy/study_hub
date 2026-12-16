@@ -122,3 +122,23 @@ footer { flex-wrap: wrap; }
   article a { gap: 12px; }
   i { width: 44px; height: 58px; }
 }
+.cover { border-radius: 28px; }
+article, .map, .lecture-figure, #practice { border-radius: 20px; }
+button, input, .track a, .jump, .figure-items li { border-radius: 14px; }
+@supports (corner-shape: squircle) {
+  .cover, article, .map, .lecture-figure, #practice, input, .jump, .track a, .figure-items li { corner-shape: squircle; }
+}
+button:has(svg) {
+  display: grid; place-items: center; padding: 0; width: 44px; height: 44px;
+  flex: none; background: transparent; border: 0; border-radius: 50%; color: var(--muted);
+}
+button svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+button[aria-pressed=true]:has(svg) { color: light-dark(#bd3850, #ff8fa1); background: transparent; }
+button[aria-pressed=true] svg { fill: currentColor; }
+button:has(svg):hover { background: var(--soft); }
+#lecture-comment { position: relative; }
+#copy-times { position: absolute; right: 0; top: 9px; }
+#copy-times svg { width: 19px; height: 19px; }
+#timeline summary { margin-right: 52px; }
+#copy-status:not(:empty) { padding: 12px 52px 12px 0; color: var(--link); font-size: .9rem; }
+#lecture-comment textarea { width: 100%; min-height: 160px; font: inherit; }
