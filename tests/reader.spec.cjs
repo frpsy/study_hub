@@ -19,8 +19,11 @@ test.beforeAll(async () => {
     if (disconnected) return req.socket.destroy();
     const url = new URL(req.url, 'http://localhost');
     const file = url.pathname === '/' ? '/index.html' : url.pathname;
-    const mime = {'.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2'};
+    const mime = {'.js':'text/javascript', '.css':'text/css', '.woff2':'font/woff2',
+      '.png':'image/png', '.webp':'image/webp', '.svg':'image/svg+xml',
+      '.webmanifest':'application/manifest+json'};
     res.setHeader('Content-Type', mime[path.extname(file)] || 'text/html; charset=utf-8');
+    if (file === '/manifest.webmanifest') return res.end(fs.readFileSync(root + file));
     if (pages.has(file)) return res.end(pages.get(file));
     if (file.startsWith('/assets/') && fs.existsSync(root + file)) return res.end(fs.readFileSync(root + file));
     res.writeHead(404).end();
@@ -111,4 +114,58 @@ test('manual copy selects text and dismisses without leaving the page', async ({
   expect(await field.evaluate(el => el.selectionEnd-el.selectionStart === el.value.length)).toBe(true);
   await page.getByRole('button', {name:'닫기'}).click();
   await expect(page.locator('dialog')).toHaveCount(0);
+});
+
+const fullAudit = process.env.DESIGN_FULL === '1';
+const widths = fullAudit ? [320, 390, 768, 1280] : [390];
+for (const width of widths) {
+  test('design-audit DA-001 layout and accessibility ' + width, async ({page}, info) => {
+    test.setTimeout(180000);
+    await page.setViewportSize({width, height: 844});
+    const reports = [];
+    for (const theme of fullAudit ? ['light','dark'] : ['light']) {
+      await page.emulateMedia({colorScheme: theme, reducedMotion: 'reduce'});
+      await page.goto(origin + '/');
+      for (const stage of ['home','article','summary','timeline']) {
+        if (stage === 'article') await page.locator('nav a').first().click();
+        if (stage === 'summary') await page.locator('#overview').click();
+        if (stage === 'timeline') {
+          await page.locator('#overview').click();
+          await page.locator('#timeline').click();
+          await expect(page.locator('.copy-all').last()).toBeVisible();
+        }
+        if (stage === 'home' || stage === 'article') {
+          await page.addScriptTag({path: require.resolve('axe-core/axe.min.js')});
+        } else {
+          await page.locator('details[open]').evaluate(el => el.scrollIntoView());
+        }
+        await page.evaluate(() => document.fonts.ready);
+        const id = theme + '-' + stage;
+        await page.screenshot({path: info.outputPath(id + '.png'), fullPage: stage === 'home'});
+        const result = await page.evaluate(async () => {
+          const scan = await window.axe.run();
+          return {overflow: document.documentElement.scrollWidth - innerWidth,
+            violations: scan.violations, review: scan.incomplete.map(item => item.id)};
+        });
+        reports.push({id, ...result});
+        expect.soft(result.overflow, id).toBeLessThanOrEqual(1);
+        expect.soft(result.violations.filter(v => ['critical','serious'].includes(v.impact))
+          .map(v => v.id), id).toEqual([]);
+      }
+    }
+    fs.writeFileSync(info.outputPath('axe.json'), JSON.stringify(reports,null,2));
+  });
+}
+
+if (fullAudit) test('design-audit Lighthouse', async ({}, info) => {
+  test.setTimeout(240000);
+  const run = require('node:util').promisify(require('node:child_process').execFile);
+  const out = info.outputPath('lighthouse.json');
+  await run('npx', ['--yes','lighthouse@12.8.2',origin + '/','--quiet',
+    '--only-categories=performance,accessibility,best-practices',
+    '--chrome-flags=--headless','--output=json','--output-path='+out],
+    {timeout: 210000});
+  const report = JSON.parse(fs.readFileSync(out));
+  expect(report.runtimeError).toBeFalsy();
+  for (const item of Object.values(report.categories)) console.log(item.id, item.score);
 });

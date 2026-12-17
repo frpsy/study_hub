@@ -3,7 +3,12 @@ __pycache__/
 .DS_Store
 *:Zone.Identifier
 _tmp_vtt/
-.claude/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/design-audit/
+.claude/skills/design-audit/*
+!.claude/skills/design-audit/SKILL.md
 
 # Generated subtitle search database
 data/subtitles.db
