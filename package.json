@@ -3,9 +3,12 @@
   "private": true,
   "description": "브라우저 검사(Playwright) 설치를 고정하기 위한 파일. 사이트 자체는 정적 HTML이다.",
   "devDependencies": {
-    "@playwright/test": "1.56.1"
+    "@playwright/test": "1.56.1",
+    "axe-core": "4.10.3"
   },
   "scripts": {
-    "test:browser": "bash scripts/pw_local.sh"
+    "test:browser": "bash scripts/pw_local.sh",
+    "design:quick": "playwright test -c tests/playwright.config.cjs tests/reader.spec.cjs -g design-audit",
+    "design:full": "DESIGN_FULL=1 playwright test -c tests/playwright.config.cjs tests/reader.spec.cjs --workers=1"
   }
 }

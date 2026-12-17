@@ -75,3 +75,14 @@ PR 본문에는 `## 변경 범위` `## 영향 기능` `## 검증 증거` `## 남
 | 서비스 워커·캐시·성능 | `편집규칙.md` 13절, `docs/navigation-performance-2026-11-01.md` |
 | 책·논문 등 다른 자료 등록 | `docs/content-model.md` |
 | 지난 결정의 배경 | `docs/archive/`, `docs/*-review-*.md` |
+
+## AI Autonomous Design Harness v3.0
+UI 작업을 마치면 다음 선택지를 제안한다. 이미 검수 범위를 지정했다면 다시 묻지 않는다.
+
+[1] 빠른 검수
+[2] 전체 검수
+[3] 자율 개선 및 재검증
+[4] 종료
+
+1–3은 design-audit 스킬과 docs/DESIGN_HARNESS.md를 따른다. 4는 선택 검수만 종료한다.
+기존 승인 정책과 필수 검사, 브랜치 보호를 유지한다. 공개판은 docs/design-system.md 첫 절을 우선한다.
