@@ -45,9 +45,11 @@ for (const width of [320, 390, 1024]) {
       await expect(page).toHaveURL(url);
       await expect(page.locator('#passage-1-1')).toBeInViewport();
       await expect(page.locator('input, button, dialog')).toHaveCount(0);
+      await expect(page.getByRole('navigation')).toHaveCount(1);
+      await expect(page.getByRole('link', {name:'강의 목록'})).toHaveCount(1);
       for (const [rel, target] of [['prev', links[index - 1]], ['next', links[index + 1]]]) {
         const neighbors = await page.locator('a[rel=' + rel + ']').evaluateAll(items => items.map(a => a.href));
-        expect(neighbors).toEqual(target ? [target, target] : []);
+        expect(neighbors).toEqual(target ? [target] : []);
       }
       await page.locator('#timeline').click();
       await expect(page.locator('time').first()).toBeVisible();
@@ -64,7 +66,7 @@ test('read and change chapters without JavaScript', async ({browser}) => {
   await page.goto(origin + '/');
   await page.locator('nav a').first().click();
   const first = page.url();
-  await page.locator('.end [rel=next]').click();
+  await page.locator('.top [rel=next]').click();
   await expect(page).not.toHaveURL(first);
   await page.locator('.top [rel=prev]').click();
   await expect(page).toHaveURL(first);
@@ -145,9 +147,11 @@ for (const width of widths) {
         const result = await page.evaluate(async () => {
           const scan = await window.axe.run();
           return {overflow: document.documentElement.scrollWidth - innerWidth,
-            violations: scan.violations, review: scan.incomplete.map(item => item.id)};
+            violations: scan.violations, review: scan.incomplete.map(({id,nodes}) => ({id, targets: nodes.map(node => node.target)}))};
         });
         reports.push({id, ...result});
+        expect.soft(result.violations.map(v => v.id), 'DA-002 ' + id)
+          .not.toContain('landmark-complementary-is-top-level');
         expect.soft(result.overflow, id).toBeLessThanOrEqual(1);
         expect.soft(result.violations.filter(v => ['critical','serious'].includes(v.impact))
           .map(v => v.id), id).toEqual([]);
