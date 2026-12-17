@@ -96,7 +96,6 @@ def icon(name):
     paths = {
         'prev': 'M15 5l-7 7 7 7',
         'next': 'M9 5l7 7-7 7',
-        'list': 'M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10',
         'down': 'M5 9l7 7 7-7',
         'copy': 'M9 11a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2zM15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2',
         'link': 'M10 13a5 5 0 0 0 7 .3l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 11a5 5 0 0 0-7-.3l-3 3a5 5 0 0 0 7 7l1.5-1.5',
@@ -109,7 +108,7 @@ def cover(position, base=''):
     return f'<img class="cover" alt="" width="619" height="303" src="{base}assets/reader/{position}.webp">'
 
 
-def navigation(position, compact=False):
+def navigation(position):
     keys = list(LESSONS)
 
     def neighbor(index, direction):
@@ -118,14 +117,13 @@ def navigation(position, compact=False):
         key = keys[index]
         name = escape(LESSONS[key][0])
         label = '이전 강의' if direction == 'prev' else '다음 강의'
-        text = label if compact else name
-        return (f'<a rel="{direction}" href="{key}.html" aria-label="{label} {name}">'
+        text = name if len(name) <= 4 else f'제{index + 1}강'
+        return (f'<a rel="{direction}" href="{key}.html" aria-label="{text} · {label}" title="{label} · {name}">'
                 f'{icon(direction)}{text}</a>')
 
-    home = '강의 목록' if compact else '목록'
-    return f"""<nav class="{'top' if compact else 'end'}" aria-label="{'상단' if compact else '하단'} 강의 이동">
+    return f"""<nav class="top" aria-label="강의 이동">
 {neighbor(position - 1, 'prev')}
-<a href="../index.html">{icon('list')}{home}</a>
+<a href="../index.html">강의 목록</a>
 {neighbor(position + 1, 'next')}
 </nav>"""
 
@@ -135,7 +133,7 @@ def example(section):
         return ''
     title, choices = section['case']
     rows = ''.join(f'<dt>{escape(label)}</dt><dd>{escape(text)}</dd>' for label, text in choices)
-    return f'<aside class="example"><h3>{escape(title)}</h3><dl>{rows}</dl></aside>'
+    return f'<section class="example"><h3>{escape(title)}</h3><dl>{rows}</dl></section>'
 
 
 def summary_html(points):
@@ -162,19 +160,18 @@ def lecture(row, record, position):
         paragraphs.append(example(section))
     sources = ''.join(f'<li><a href="{escape(s["url"])}">{escape(s["label"])}</a></li>'
                       for s in record['sources'])
-    body = f"""{navigation(position, compact=True)}
+    body = f"""{navigation(position)}
 <main class="story">
 <article>
 <header>
-<div class="byline">김주환의 마음근력　·　제{position + 1}강　·　읽기 {reading_minutes(record)}분</div>
+<div class="byline">제{position + 1}강 <span>읽기 {reading_minutes(record)}분</span></div>
 <h1>{escape(name)}</h1>
 <p class="deck">{escape(lead)}</p>
 {cover(position, '../')}
 </header>
 <section id="lecture-detail">{''.join(paragraphs)}</section>
-<aside id="practice"><h2>오늘의 연습</h2><p>{escape(exercise)}</p></aside>
+<section id="practice"><h2>오늘의 연습</h2><p>{escape(exercise)}</p></section>
 </article>
-{navigation(position)}
 <section class="notes">
 <details id="lecture-overview"><summary id="overview">핵심 요약{icon('down')}</summary>
 <div class="synopsis">{summary_html(points)}</div></details>
@@ -209,7 +206,7 @@ def pages():
         links.append(f"""<li><a href="{path}">
 {cover(position)}
 <div class="caption"><small>제{position + 1}강 · {reading_minutes(record)}분</small>
-<h2>{escape(name)}</h2><p>{escape(description)}</p></div>{icon('next')}</a></li>""")
+<h2>{escape(name)}</h2><p>{escape(description)}</p></div></a></li>""")
         yield path, lecture(rows[key], record, position)
     yield 'index.html', page('마음근력', f"""
 <main class="front">
