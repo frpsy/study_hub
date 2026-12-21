@@ -164,7 +164,8 @@ def lecture(row, record, position):
 <main class="story">
 <article>
 <header>
-<div class="byline">제{position + 1}강 <span>읽기 {reading_minutes(record)}분</span></div>
+<div class="byline">제{position + 1}강 <span>읽기 {reading_minutes(record)}분</span>
+<a class="jump" href="#overview">핵심 요약{icon('down')}</a></div>
 <h1>{escape(name)}</h1>
 <p class="deck">{escape(lead)}</p>
 {cover(position, '../')}
@@ -190,6 +191,7 @@ def lecture(row, record, position):
 <div class="copy-status" role="status"></div>
 <details id="lecture-sources"><summary>출처{icon('down')}</summary><ul>{sources}</ul></details>
 </section>
+<a class="jump return-top" href="#top">맨 위로{icon('down')}</a>
 </main>"""
     return page(name, body, '../', lead)
 

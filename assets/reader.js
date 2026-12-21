@@ -11,6 +11,11 @@ function showLinkedSection() {
     target.scrollIntoView();
   }
 }
+// Open before native fragment navigation, including repeat visits to the same hash.
+document.querySelector('.byline .jump')?.addEventListener('click', event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  document.getElementById('lecture-overview').open = true;
+});
 showLinkedSection();
 window.addEventListener('hashchange', showLinkedSection);
 

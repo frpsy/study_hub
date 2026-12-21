@@ -82,7 +82,17 @@ a:focus-visible,summary:focus-visible,button:focus-visible,textarea:focus-visibl
 a[rel=next] { flex-direction: row-reverse; text-align: right; }
 .top a:not([rel]) { padding-inline: 12px; }
 .top .icon { width: 1em; }
-.byline { display: flex; align-items: center; gap: 10px; }
+.jump {
+  display: flex; align-items: center; gap: 4px; min-height: 44px;
+  width: fit-content; margin-left: auto; text-decoration: none;
+  font-size: .91rem; font-weight: 630;
+}
+.jump .icon { width: 1em; height: 1em; }
+.jump:hover { text-decoration: underline; }
+.return-top { margin-top: 12px; color: var(--sub); }
+.return-top .icon { transform: rotate(180deg); }
+.byline .jump { margin-block: -10px; }
+.byline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .byline span { color: var(--sub); font-weight: 500; }
 .byline span::before { content: ""; display: inline-block; height: .8em; border-left: 1px solid var(--line); margin-right: 10px; }
 .story header { padding-top: clamp(28px,5vw,48px); }
