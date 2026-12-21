@@ -82,16 +82,13 @@ a:focus-visible,summary:focus-visible,button:focus-visible,textarea:focus-visibl
 a[rel=next] { flex-direction: row-reverse; text-align: right; }
 .top a:not([rel]) { padding-inline: 12px; }
 .top .icon { width: 1em; }
-.jump {
+.return-top {
   display: flex; align-items: center; gap: 4px; min-height: 44px;
-  width: fit-content; margin-left: auto; text-decoration: none;
+  width: fit-content; margin: 12px 0 0 auto; color: var(--sub); text-decoration: none;
   font-size: .91rem; font-weight: 630;
 }
-.jump .icon { width: 1em; height: 1em; }
-.jump:hover { text-decoration: underline; }
-.return-top { margin-top: 12px; color: var(--sub); }
-.return-top .icon { transform: rotate(180deg); }
-.byline .jump { margin-block: -10px; }
+.return-top .icon { transform: rotate(180deg); width: 1em; height: 1em; }
+.return-top:hover { text-decoration: underline; }
 .byline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .byline span { color: var(--sub); font-weight: 500; }
 .byline span::before { content: ""; display: inline-block; height: .8em; border-left: 1px solid var(--line); margin-right: 10px; }
@@ -200,11 +197,6 @@ figcaption,.example h3 { font-size: 1.12em; font-weight: 720; line-height: 1.5; 
   display: block; width: 100%; margin: 14px 0; padding: 12px; font: inherit;
   background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
 }
-.synopsis { padding-bottom: 10px; color: var(--text); font-size: 1.075rem; line-height: 1.8; }
-.synopsis h3 { margin: 1.5rem 0 .4rem; color: var(--accent); font-size: .95rem; }
-#lecture-overview .copy-all { margin-top: 6px; }
-.synopsis .duration { white-space: nowrap; }
-
 /* Let the photography carry the index. */
 .masthead { border-bottom: 1px solid var(--line); }
 .section-line span { flex: none; margin-left: 12px; font-size: .88rem; }

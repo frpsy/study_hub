@@ -47,7 +47,7 @@ def apply_book(records):
                     item.update(l=label, t=text)
             if 'case' in section:
                 section['case'] = CASE_COPY[key][position]
-        records[key]['intro'] = [{'kind': 'points', 'h': '핵심 요약', 'items': GUIDES[key][-1]}]
+        records[key].pop('intro', None)  # Only count material shown in the reader.
 
 
 def timeline(text, video):
@@ -136,18 +136,10 @@ def example(section):
     return f'<section class="example"><h3>{escape(title)}</h3><dl>{rows}</dl></section>'
 
 
-def summary_html(points):
-    parts = []
-    for part, text in zip(('서론', '본론', '결론'), points, strict=True):
-        prose = re.sub(r'\d+–\d+분', r'<span class="duration">\g<0></span>', escape(text))
-        parts.append(f'<h3>{part}</h3><p>{prose}</p>')
-    return ''.join(parts)
-
-
 def lecture(row, record, position):
     key = row['id']
     name, lead = LESSONS[key]
-    _, exercise, _, _, points = GUIDES[key]
+    exercise = GUIDES[key][1]
     video = row.get('video_url') or 'https://www.youtube.com/watch?v=' + key
     paragraphs = []
     for index, section in enumerate(record['detail'], 1):
@@ -164,8 +156,7 @@ def lecture(row, record, position):
 <main class="story">
 <article>
 <header>
-<div class="byline">제{position + 1}강 <span>읽기 {reading_minutes(record)}분</span>
-<a class="jump" href="#overview">핵심 요약{icon('down')}</a></div>
+<div class="byline">제{position + 1}강 <span>읽기 {reading_minutes(record)}분</span></div>
 <h1>{escape(name)}</h1>
 <p class="deck">{escape(lead)}</p>
 {cover(position, '../')}
@@ -174,8 +165,6 @@ def lecture(row, record, position):
 <section id="practice"><h2>오늘의 연습</h2><p>{escape(exercise)}</p></section>
 </article>
 <section class="notes">
-<details id="lecture-overview"><summary id="overview">핵심 요약{icon('down')}</summary>
-<div class="synopsis">{summary_html(points)}</div></details>
 <details id="lecture-comment"><summary id="timeline">원본 영상과 타임스탬프{icon('down')}</summary>
 <a id="lecture-sessions" href="{escape(video)}">{escape(row['title'])}{icon('external')}</a>
 <template id="copy-controls">
@@ -191,7 +180,7 @@ def lecture(row, record, position):
 <div class="copy-status" role="status"></div>
 <details id="lecture-sources"><summary>출처{icon('down')}</summary><ul>{sources}</ul></details>
 </section>
-<a class="jump return-top" href="#top">맨 위로{icon('down')}</a>
+<a class="return-top" href="#top">맨 위로{icon('down')}</a>
 </main>"""
     return page(name, body, '../', lead)
 
