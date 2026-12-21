@@ -61,6 +61,21 @@ for (const width of [320, 390, 1024]) {
   });
 }
 
+test('jump to the summary twice and return to the title', async ({page}) => {
+  await page.setViewportSize({width: 320, height: 680});
+  await page.goto(origin + '/');
+  await page.locator('nav a').first().click();
+  const jump = page.getByRole('link', {name: '핵심 요약', exact: true});
+  for (let visit = 0; visit < 2; visit++) {
+    await jump.click();
+    await expect(page.locator('.synopsis h3').first()).toBeInViewport();
+    await page.locator('#overview').click();
+    await expect(page.locator('.synopsis')).toBeHidden();
+  }
+  await page.getByRole('link', {name: '맨 위로'}).click();
+  await expect(page.locator('h1')).toBeInViewport();
+});
+
 test('read and change chapters without JavaScript', async ({browser}) => {
   const page = await browser.newPage({javaScriptEnabled: false});
   await page.goto(origin + '/');
@@ -71,6 +86,10 @@ test('read and change chapters without JavaScript', async ({browser}) => {
   await page.locator('.top [rel=prev]').click();
   await expect(page).toHaveURL(first);
   await expect(page.locator('#practice')).toBeVisible();
+  await page.locator('.byline .jump').click();
+  await expect(page.locator('#overview')).toBeInViewport();
+  await page.locator('.return-top').click();
+  await expect(page.locator('h1')).toBeInViewport();
   await page.close();
 });
 
