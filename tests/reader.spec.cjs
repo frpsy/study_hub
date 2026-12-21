@@ -51,6 +51,8 @@ for (const width of [320, 390, 1024]) {
         const neighbors = await page.locator('a[rel=' + rel + ']').evaluateAll(items => items.map(a => a.href));
         expect(neighbors).toEqual(target ? [target] : []);
       }
+      await expect(page.locator('#overview, #lecture-overview, .synopsis, a[href="#overview"]')).toHaveCount(0);
+      await expect(page.locator('body')).not.toContainText('핵심 요약');
       await page.locator('#timeline').click();
       await expect(page.locator('time').first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
@@ -61,17 +63,10 @@ for (const width of [320, 390, 1024]) {
   });
 }
 
-test('jump to the summary twice and return to the title', async ({page}) => {
+test('return from the end of the article to the title', async ({page}) => {
   await page.setViewportSize({width: 320, height: 680});
   await page.goto(origin + '/');
   await page.locator('nav a').first().click();
-  const jump = page.getByRole('link', {name: '핵심 요약', exact: true});
-  for (let visit = 0; visit < 2; visit++) {
-    await jump.click();
-    await expect(page.locator('.synopsis h3').first()).toBeInViewport();
-    await page.locator('#overview').click();
-    await expect(page.locator('.synopsis')).toBeHidden();
-  }
   await page.getByRole('link', {name: '맨 위로'}).click();
   await expect(page.locator('h1')).toBeInViewport();
 });
@@ -86,8 +81,6 @@ test('read and change chapters without JavaScript', async ({browser}) => {
   await page.locator('.top [rel=prev]').click();
   await expect(page).toHaveURL(first);
   await expect(page.locator('#practice')).toBeVisible();
-  await page.locator('.byline .jump').click();
-  await expect(page.locator('#overview')).toBeInViewport();
   await page.locator('.return-top').click();
   await expect(page.locator('h1')).toBeInViewport();
   await page.close();
@@ -108,13 +101,10 @@ test('cached chapters and old passage links work offline', async ({page, context
   await expect(page.locator('time').first()).toBeVisible();
 });
 
-test('copy the three-part summary, timestamp text and a video deep link', async ({page, context}) => {
+test('copy timestamp text and a video deep link', async ({page, context}) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
-  await page.goto(origin + '/lectures/mind-muscle-health-20240403.html#overview');
+  await page.goto(origin + '/lectures/mind-muscle-health-20240403.html');
   const read = () => page.evaluate(() => navigator.clipboard.readText());
-  await page.getByRole('button', {name:'요약 전체 복사'}).click();
-  const paragraphs = await page.locator('.synopsis p').allTextContents();
-  expect(await read()).toEqual(['서론','본론','결론'].map((h,i) => h+'\n'+paragraphs[i]).join('\n\n'));
   await page.locator('#timeline').click();
   await page.getByRole('button', {name:'타임스탬프 전체 복사'}).click();
   const stamps = await read();
@@ -147,11 +137,9 @@ for (const width of widths) {
     for (const theme of fullAudit ? ['light','dark'] : ['light']) {
       await page.emulateMedia({colorScheme: theme, reducedMotion: 'reduce'});
       await page.goto(origin + '/');
-      for (const stage of ['home','article','summary','timeline']) {
+      for (const stage of ['home','article','timeline']) {
         if (stage === 'article') await page.locator('nav a').first().click();
-        if (stage === 'summary') await page.locator('#overview').click();
         if (stage === 'timeline') {
-          await page.locator('#overview').click();
           await page.locator('#timeline').click();
           await expect(page.locator('.copy-all').last()).toBeVisible();
         }

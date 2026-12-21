@@ -11,11 +11,6 @@ function showLinkedSection() {
     target.scrollIntoView();
   }
 }
-// Open before native fragment navigation, including repeat visits to the same hash.
-document.querySelector('.byline .jump')?.addEventListener('click', event => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  document.getElementById('lecture-overview').open = true;
-});
 showLinkedSection();
 window.addEventListener('hashchange', showLinkedSection);
 
@@ -46,10 +41,8 @@ async function copyText(text, message) {
 function prepareCopy(panel) {
   if (!panel.open || panel.querySelector('.copy-all')) return;
   const all = controls.querySelector('.copy-all').cloneNode(true);
-  const summary = panel.querySelector('.synopsis');
-  const list = summary || panel.querySelector('.stamps');
-  const name = summary ? '요약' : '타임스탬프';
-  all.append(name + ' 전체 복사');
+  const list = panel.querySelector('.stamps');
+  all.append('타임스탬프 전체 복사');
   list.before(all);
   const lines = [];
   for (const row of list.children) {
@@ -68,9 +61,10 @@ function prepareCopy(panel) {
     button.addEventListener('click', () => copyText(anchor.href, time + ' 영상 링크를 복사했어요'));
     row.append(button);
   }
-  all.addEventListener('click', () => copyText(lines.join('\n'), name + ' 전체를 복사했어요'));
+  all.addEventListener('click', () => copyText(lines.join('\n'), '타임스탬프 전체를 복사했어요'));
 }
-for (const panel of document.querySelectorAll('#lecture-overview, #lecture-comment')) {
+const panel = document.getElementById('lecture-comment');
+if (panel) {
   panel.addEventListener('toggle', () => prepareCopy(panel));
   prepareCopy(panel);
 }
